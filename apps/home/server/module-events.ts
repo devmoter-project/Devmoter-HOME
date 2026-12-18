@@ -8,6 +8,7 @@ import {
 } from "@devmoter/contracts";
 import { randomUUID } from "node:crypto";
 import { TtlCache } from "./cache.ts";
+import { minimizeEventData, redactDiagnosticText } from "./event-privacy.ts";
 import { endpointStateForError, integrationError, networkError, planModuleEndpoint, upstreamModuleError, type EndpointPlan } from "./integration-http.ts";
 import type { HomeIntegrationEventsResponse, HomeModuleIntegrationSnapshot, IntegrationEventSourceReport, IntegrationProbeError } from "./integration-types.ts";
 import type { LoadedModule } from "./module-integration.ts";
@@ -119,7 +120,11 @@ export class IntegrationEventLog {
   add(event: ModuleEvent): boolean {
     const key = `${event.source}\0${event.id}`;
     if (this.#keys.has(key)) return false;
-    this.#events.unshift(event);
+    this.#events.unshift({
+      ...event,
+      ...(event.subject !== undefined ? { subject: redactDiagnosticText(event.subject) } : {}),
+      ...(event.data !== undefined ? { data: minimizeEventData(event.data) } : {}),
+    });
     this.#keys.add(key);
     while (this.#events.length > this.#limit) {
       const removed = this.#events.pop();
