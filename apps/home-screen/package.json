@@ -1,0 +1,11 @@
+{
+  "description": "DevMoter HOME optional local-only product launcher. No delegated authority.",
+  "name": "@devmoter/home-screen",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
