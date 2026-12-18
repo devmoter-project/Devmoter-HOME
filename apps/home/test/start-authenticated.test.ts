@@ -47,7 +47,6 @@ test("help and unsupported flags are side-effect free and do not echo arguments"
     const f = fixture(async () => 0);
     assert.equal(await startAuthenticatedHome(args, f.io), args.length === 1 && args[0] === "--help" ? 0 : 2);
     assert.deepEqual(f.events, []);
-    assert.equal(f.lines.length, 1);
-    assert.ok(!f.lines[0].includes("fixture-value"));
+    assert.deepEqual(f.lines, ["Usage: npm run start:auth [-- --help]"]);
   }
 });
