@@ -46,6 +46,17 @@ npm run start          # serves UI + API on http://127.0.0.1:8790
 
 To use HOME from another device, forward the port over SSH (`ssh -L 8790:127.0.0.1:8790 host`); do not expose it publicly.
 
+### Offline preflight for authenticated HOME
+
+After building HOME, run `npm run preflight:auth` with the same environment you plan to use for
+`npm start`. For machine-readable status, use `npm run --silent preflight:auth -- --json`.
+The check expects explicit required authentication and a configured loopback Security Agent URL.
+It checks only filesystem metadata for the existing token path and built UI. On POSIX it checks
+the token's group/other mode bits, not ownership, readability or ACLs. Windows token ACLs are
+reported as unchecked. Exit 0 means these local checks passed; exit 1 means a prerequisite is
+missing, invalid or unchecked. No service is started, no network request is made, and neither
+a working login nor Security Agent readiness is verified.
+
 ## Run as a service with `devmoter`
 
 On the PC that runs HOME (needs a systemd user session):
