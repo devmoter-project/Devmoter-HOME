@@ -14,7 +14,26 @@ const staticFiles = new Map([
   ["/icon.svg", ["icon.svg", "image/svg+xml"]],
   ["/sw.js", ["sw.js", "text/javascript; charset=utf-8"]],
 ]);
-const registry = JSON.parse(await readFile(new URL("./registry.json", import.meta.url), "utf8"));
+const registry = parseLauncherRegistry(JSON.parse(await readFile(new URL("./registry.json", import.meta.url), "utf8")));
+
+/** Keep bad or repeated shortcut metadata from hiding valid local tiles. URLs are still checked separately. */
+export function parseLauncherRegistry(document) {
+  const products = [];
+  const seen = new Set();
+  const rows = Array.isArray(document?.products) ? document.products : [];
+  const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+    const { id, name, icon, implemented, url } = row;
+    const label = typeof name === "string" ? name.replace(/[\x00-\x1f\x7f]/g, " ").trim().slice(0, 64) : "";
+    if (typeof id !== "string" || id.length > 64 || !slug.test(id) || seen.has(id) ||
+        typeof icon !== "string" || icon.length > 32 || !slug.test(icon) ||
+        typeof implemented !== "boolean" || !label) continue;
+    seen.add(id);
+    products.push({ id, name: label, icon, implemented, url: implemented && typeof url === "string" ? url : null });
+  }
+  return products;
+}
 
 export function readPorts(env = process.env) {
   const port = (name, fallback) => {
@@ -41,7 +60,7 @@ function loopbackUrl(value) {
 }
 
 export function configuredState(homePort) {
-  const products = registry.products.map(({ id, name, icon, implemented, url }) => ({
+  const products = registry.map(({ id, name, icon, implemented, url }) => ({
     id, name, icon, implemented,
     url: implemented ? loopbackUrl(url) : null,
     status: "unknown", attention: 0, directLinkBlocked: false,
