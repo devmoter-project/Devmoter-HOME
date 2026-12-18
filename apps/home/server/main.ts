@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { builtinModules, createModuleRegistry } from "@devmoter/module-registry";
 import { createHomeApi } from "./api.ts";
 import { ConfigError, readAllowedHosts, readServerConfig } from "./config.ts";
+import { redactDiagnosticText } from "./event-privacy.ts";
 import { createStaticHandler } from "./static.ts";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -19,7 +20,7 @@ try {
   allowedHosts = readAllowedHosts(process.env);
 } catch (error) {
   if (error instanceof ConfigError) {
-    console.error(`devmoter-home: ${error.message}`);
+    console.error(`devmoter-home: ${redactDiagnosticText(error.message)}`);
     process.exit(1);
   }
   throw error;
