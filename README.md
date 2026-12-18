@@ -46,6 +46,20 @@ npm run start          # serves UI + API on http://127.0.0.1:8790
 
 To use HOME from another device, forward the port over SSH (`ssh -L 8790:127.0.0.1:8790 host`); do not expose it publicly.
 
+### Start authenticated HOME in the foreground
+
+With HOME built, `DEVMOTER_HOME_AUTH=required` set, and your separately managed
+Security Agent already prepared, run `npm run start:auth`. It runs the same
+offline checks as `npm run preflight:auth` and starts the normal HOME server
+in the foreground only if those checks pass. Missing or unchecked prerequisites
+stop the command; there is no fallback to auth-off. The existing `npm start`
+and managed service commands are unchanged.
+
+This command does not install, start or stop other products, open a browser,
+or verify credentials or a working sign-in. The normal server reports when it
+is listening; that alone does not certify operational readiness. Press Ctrl+C
+to stop the foreground process.
+
 ### Offline preflight for authenticated HOME
 
 After building HOME, run `npm run preflight:auth` with the same environment you plan to use for
