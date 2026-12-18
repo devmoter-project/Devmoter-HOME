@@ -1,0 +1,104 @@
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const host = "127.0.0.1";
+const staticFiles = new Map([
+  ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/index.html", ["index.html", "text/html; charset=utf-8"]],
+  ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/search.mjs", ["search.mjs", "text/javascript; charset=utf-8"]],
+  ["/style.css", ["style.css", "text/css; charset=utf-8"]],
+  ["/manifest.webmanifest", ["manifest.webmanifest", "application/manifest+json"]],
+  ["/icon.svg", ["icon.svg", "image/svg+xml"]],
+  ["/sw.js", ["sw.js", "text/javascript; charset=utf-8"]],
+]);
+const registry = JSON.parse(await readFile(new URL("./registry.json", import.meta.url), "utf8"));
+
+export function readPorts(env = process.env) {
+  const port = (name, fallback) => {
+    const raw = env[name]?.trim() ?? fallback;
+    if (!/^\d{1,5}$/.test(raw) || Number(raw) < 1 || Number(raw) > 65_535) {
+      throw new Error(`${name} must be a TCP port from 1 to 65535`);
+    }
+    return Number(raw);
+  };
+  const launcherPort = port("DEVMOTER_HOME_SCREEN_PORT", "8791");
+  const homePort = port("DEVMOTER_HOME_PORT", "8790");
+  if (launcherPort === homePort) throw new Error("The launcher and HOME require distinct ports");
+  return { launcherPort, homePort };
+}
+
+function loopbackUrl(value) {
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol) || url.hostname !== host || url.username || url.password) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+export function configuredState(homePort) {
+  const products = registry.products.map(({ id, name, icon, implemented, url }) => ({
+    id, name, icon, implemented,
+    url: implemented ? loopbackUrl(url) : null,
+    status: "unknown", attention: 0, directLinkBlocked: false,
+  }));
+  return {
+    products,
+    homeUrl: loopbackUrl(`http://${host}:${homePort}/`),
+    remote: false,
+    approvals: { connected: false, items: [] },
+    activity: { connected: false, items: [] },
+    crossProductEvents: { connected: false, items: [] },
+  };
+}
+
+export function createLauncher(homePort) {
+  const state = JSON.stringify(configuredState(homePort));
+  return createServer(async (req, res) => {
+    const authority = req.headers.host;
+    const boundPort = req.socket.localPort;
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Content-Security-Policy",
+      "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    if (authority !== `127.0.0.1:${boundPort}` && authority !== `localhost:${boundPort}`) {
+      res.writeHead(421).end();
+      return;
+    }
+    if (req.method !== "GET") {
+      res.writeHead(405, { Allow: "GET" }).end();
+      return;
+    }
+    // Only origin-form requests are accepted. No auth, secrets, probes or request forwarding.
+    if (!req.url?.startsWith("/") || req.url.startsWith("//")) {
+      res.writeHead(400).end();
+      return;
+    }
+    const pathname = req.url.split("?", 1)[0];
+    if (pathname === "/api/state") {
+      res.writeHead(200, { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" }).end(state);
+      return;
+    }
+    const file = staticFiles.get(pathname);
+    if (!file) {
+      res.writeHead(404).end();
+      return;
+    }
+    try {
+      const bytes = await readFile(new URL(`./public/${file[0]}`, import.meta.url));
+      res.writeHead(200, { "Cache-Control": "no-cache", "Content-Type": file[1] }).end(bytes);
+    } catch {
+      res.writeHead(500).end();
+    }
+  });
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { launcherPort, homePort } = readPorts();
+  createLauncher(homePort).listen(launcherPort, host, () =>
+    console.log(`DevMoter HOME launcher: http://${host}:${launcherPort}/`));
+}
