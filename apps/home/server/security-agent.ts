@@ -222,10 +222,14 @@ export async function readCapped(response: Response, max = MAX_POSTURE_BYTES): P
   return Buffer.concat(chunks).toString("utf8");
 }
 
+export function homeSecurityTokenPath(env: NodeJS.ProcessEnv): string {
+  const stateDir = env.DEVMOTER_SECURITY_DIR || path.join(env.HOME || homedir(), ".devmoter", "security");
+  return env[SECURITY_TOKEN_FILE_ENV] || path.join(stateDir, "api-token");
+}
+
 /** The agent's owner-only API token (`devmoter-security serve` creates it). Never sent to the UI. */
 export async function readToken(env: NodeJS.ProcessEnv): Promise<string | null> {
-  const stateDir = env.DEVMOTER_SECURITY_DIR || path.join(env.HOME || homedir(), ".devmoter", "security");
-  const file = env[SECURITY_TOKEN_FILE_ENV] || path.join(stateDir, "api-token");
+  const file = homeSecurityTokenPath(env);
   try {
     const token = (await readFile(file, "utf8")).trim();
     return /^[0-9a-f]{32,128}$/.test(token) ? token : null;
