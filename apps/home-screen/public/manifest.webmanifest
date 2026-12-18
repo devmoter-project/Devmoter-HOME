@@ -1,0 +1,36 @@
+{
+  "name": "DevMoter HOME",
+  "short_name": "HOME",
+  "description": "DevMoter OS ランチャー・クイック検索",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#0e1116",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "クイック検索",
+      "short_name": "検索",
+      "url": "/?action=search"
+    },
+    {
+      "name": "承認",
+      "short_name": "承認",
+      "url": "/?view=approvals"
+    },
+    {
+      "name": "活動",
+      "short_name": "活動",
+      "url": "/?view=activity"
+    }
+  ]
+}

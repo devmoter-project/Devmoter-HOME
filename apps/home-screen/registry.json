@@ -1,0 +1,95 @@
+{
+  "products": [
+    {
+      "icon": "bolt",
+      "id": "fast",
+      "implemented": true,
+      "name": "FAST",
+      "url": "http://127.0.0.1:8787/"
+    },
+    {
+      "icon": "agent",
+      "id": "agent",
+      "implemented": true,
+      "name": "Agent",
+      "url": "http://127.0.0.1:8650/"
+    },
+    {
+      "icon": "chat",
+      "id": "connect",
+      "implemented": true,
+      "name": "Connect",
+      "url": "http://127.0.0.1:8641/"
+    },
+    {
+      "icon": "lock",
+      "id": "vault",
+      "implemented": true,
+      "name": "Vault",
+      "url": "http://127.0.0.1:8793/"
+    },
+    {
+      "icon": "box",
+      "id": "wrapper",
+      "implemented": true,
+      "name": "Wrapper",
+      "url": "http://127.0.0.1:8794/"
+    },
+    {
+      "icon": "terminal",
+      "id": "terminal",
+      "implemented": true,
+      "name": "Terminal",
+      "url": "http://127.0.0.1:8795/"
+    },
+    {
+      "icon": "globe",
+      "id": "browser",
+      "implemented": true,
+      "name": "Browser",
+      "url": "http://127.0.0.1:8796/"
+    },
+    {
+      "icon": "book",
+      "id": "knowledge",
+      "implemented": true,
+      "name": "Knowledge",
+      "url": "http://127.0.0.1:8797/"
+    },
+    {
+      "icon": "branch",
+      "id": "git",
+      "implemented": true,
+      "name": "Git",
+      "url": "http://127.0.0.1:8798/"
+    },
+    {
+      "icon": "doc",
+      "id": "office",
+      "implemented": true,
+      "name": "Office",
+      "url": "http://127.0.0.1:8799/"
+    },
+    {
+      "icon": "db",
+      "id": "db",
+      "implemented": true,
+      "name": "DB",
+      "url": "http://127.0.0.1:8800/"
+    },
+    {
+      "icon": "shield",
+      "id": "security-agent",
+      "implemented": true,
+      "name": "Security Agent",
+      "url": "http://127.0.0.1:8801/console"
+    },
+    {
+      "icon": "eye",
+      "id": "sentinel",
+      "implemented": false,
+      "name": "Sentinel",
+      "url": null
+    }
+  ]
+}
