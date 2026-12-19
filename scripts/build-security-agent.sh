@@ -19,15 +19,17 @@ MIN_FREE_MB="${DEVMOTER_SECURITY_MIN_FREE_MB:-1500}"
 
 fail() { printf '失敗: %s\n' "$*" >&2; exit 1; }
 
-[ -f "$SRC/Cargo.toml" ] && [ -f "$SRC/Cargo.lock" ] || fail "$SRC に Security Agent のソースがありません。"
+if [ "${1:-}" != "--check" ]; then
+  bash "$REPO/scripts/fetch-module.sh" security-agent || fail "Security Agent の取得に失敗しました (modules/SOURCES.tsv のピン留め SHA)。"
+fi
 
 # Git's tree id of the agent's sources (plus any uncommitted changes there) and this machine's arch.
 fingerprint() {
   local tree dirty
-  tree="$(git -C "$REPO" rev-parse "HEAD:modules/security-agent" 2>/dev/null || echo untracked)"
-  dirty="$(git -C "$REPO" status --porcelain --untracked-files=all -- modules/security-agent 2>/dev/null || true)"
+  tree="$(git -C "$SRC" rev-parse HEAD 2>/dev/null || echo untracked)"
+  dirty="$(git -C "$SRC" status --porcelain --untracked-files=all 2>/dev/null || true)"
   if [ -n "$dirty" ]; then
-    tree="$tree+$(git -C "$REPO" diff HEAD -- modules/security-agent | sha256sum | cut -d ' ' -f 1)"
+    tree="$tree+$(git -C "$SRC" diff HEAD | sha256sum | cut -d ' ' -f 1)"
   fi
   printf '%s %s\n' "$tree" "$(uname -m)"
 }
@@ -45,6 +47,7 @@ elif [ "$#" -gt 0 ]; then
   echo "Usage: bash scripts/build-security-agent.sh [--check]" >&2; exit 2
 fi
 
+[ -f "$SRC/Cargo.toml" ] && [ -f "$SRC/Cargo.lock" ] || fail "$SRC に Security Agent のソースがありません。"
 if installed_ok; then
   echo "変更なし ($BIN_DIR)"
   exit 0
