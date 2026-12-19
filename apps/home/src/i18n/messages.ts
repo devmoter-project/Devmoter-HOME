@@ -449,7 +449,7 @@ const ja = {
   "settings.auth.title": "認証状態",
   "settings.auth.modeRequired": "認証必須: HOME の画面と API にはサインインが必要です。",
   "settings.auth.modeOff": "認証オフ: ループバック内のリクエストはサインインなしで通ります。",
-  "settings.auth.offWarning": "認証オフの間、HOME の API はサインインなしで応答します。遠隔ホスト名や Tailscale を使う場合は DEVMOTER_HOME_AUTH=required を設定して再起動してください。",
+  "settings.auth.offWarning": "認証オフの間、HOME の API はサインインなしで応答します。遠隔ホスト名や Tailscale を使う場合は認証を必須に設定して再起動してください。",
   "settings.backup.title": "ローカルバックアップ",
   "settings.backup.intro": "明示的に有効化した場合のみローカルにバックアップを作成します。外部への転送は行いません。",
   "settings.backup.target": "対象",
