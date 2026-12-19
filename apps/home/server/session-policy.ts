@@ -23,8 +23,9 @@ export function homeSessionMaxAge(expiresAt: string, now = Date.now()): number {
   return Math.max(0, Math.min(seconds, MAX_AGE_S));
 }
 
-/** One cookie serialisation for session, device, trusted-device and clearing cookies. */
-export function homeCookieHeader(name: string, value: string, maxAge: number, secure: boolean): string {
+/** One cookie serialisation for session, device, trusted-device and clearing cookies.
+ * A different path is only used to clear a stale same-name cookie left at `Path=/`. */
+export function homeCookieHeader(name: string, value: string, maxAge: number, secure: boolean, path: string = HOME_SESSION_COOKIE_PATH): string {
   const age = Number.isFinite(maxAge) ? Math.max(0, Math.min(Math.floor(maxAge), MAX_AGE_S)) : 0;
-  return `${name}=${value}; Path=${HOME_SESSION_COOKIE_PATH}; ${HOME_SESSION_COOKIE_ATTRIBUTES}; Max-Age=${age}${secure ? "; Secure" : ""}`;
+  return `${name}=${value}; Path=${path}; ${HOME_SESSION_COOKIE_ATTRIBUTES}; Max-Age=${age}${secure ? "; Secure" : ""}`;
 }

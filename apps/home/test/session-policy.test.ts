@@ -18,6 +18,11 @@ test("HOME auth cookies share one path and attribute policy (#494)", () => {
   );
   assert.match(homeCookieHeader("devmoter_home_session", "tok", 60, true), /; Secure$/);
   assert.match(homeCookieHeader("devmoter_home_device", "", 0, false), /; Max-Age=0$/);
+  // Clearing a stale cookie elsewhere on this host keeps its old root path.
+  assert.equal(
+    homeCookieHeader("devmoter_home_session", "", 0, false, "/"),
+    "devmoter_home_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+  );
 });
 
 test("session Max-Age follows the session expiry and never goes negative (#494)", () => {

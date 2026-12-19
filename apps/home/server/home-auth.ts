@@ -381,7 +381,7 @@ export function createHomeAuth(env: NodeJS.ProcessEnv, fetcher: AuthFetcher = (u
     const issued = body.device_token;
     if (typeof issued === "string" && TRUSTED.test(issued)) set.push(cookie(req, TRUSTED_COOKIE, issued, HOME_TRUSTED_MAX_AGE_S));
     // Clear same-name cookies a HOME elsewhere on this host left at Path=/.
-    for (const name of [SESSION_COOKIE, DEVICE_COOKIE]) set.push(homeCookieHeader(name, "", 0, secure(req)));
+    for (const name of [SESSION_COOKIE, DEVICE_COOKIE]) set.push(homeCookieHeader(name, "", 0, secure(req), "/"));
     res.setHeader("Set-Cookie", set);
     sendJson(res, 200, { session });
   }
