@@ -4,3 +4,8 @@
 /apps/home/dist/
 /apps/home/.env
 *.log
+
+# Module copies are fetched at the SHA pinned in modules/SOURCES.tsv
+# (scripts/fetch-module.sh); only the manifest is tracked.
+/modules/*
+!/modules/SOURCES.tsv
