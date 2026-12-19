@@ -155,6 +155,9 @@ async function auditOneModule(root: string, definition: ModuleDefinition, requir
   try {
     text = await readFile(file, "utf8");
   } catch {
+    if (LEDGER_ONLY_MODULES.has(definition.id)) {
+      return { id: definition.id, directory: definition.directory, kind: definition.kind, registryVersion, manifest: "missing", manifestVersion: null, consistent: null, issueCount: 0 };
+    }
     const severity = adoptionSeverity(requireManifests);
     issues.push(issue(severity, "manifest-missing", "module-owned devmoter.module.json is missing", definition.id, `${definition.directory}/devmoter.module.json`));
     return { id: definition.id, directory: definition.directory, kind: definition.kind, registryVersion, manifest: "missing", manifestVersion: null, consistent: null, issueCount: 1 };
@@ -203,12 +206,14 @@ async function auditOneModule(root: string, definition: ModuleDefinition, requir
   };
 }
 
+// office / math-engine are ledger-only references: their standalone
+// repositories are canonical and no source copy is kept in HOME, so they have
+// a provenance row in modules/SOURCES.tsv but no in-tree manifest to audit.
+const LEDGER_ONLY_MODULES = new Set(["office", "math-engine"]);
 const EXPECTED_SOURCES = ["fast", "base", "office", "math-engine", "security-agent", "devagent"] as const;
 const NOTICE_CANDIDATES: Record<string, string[]> = {
   fast: ["modules/fast/LICENSE", "modules/fast/THIRD_PARTY_NOTICES.md"],
   base: ["modules/base/engines/UPSTREAM.md"],
-  office: ["modules/office/LICENSE"],
-  "math-engine": ["modules/math-engine/LICENSE"],
   "security-agent": ["modules/security-agent/upstream/ast-grep/LICENSE"],
   devagent: ["modules/devagent/LICENSE"],
   wrapper: ["modules/wrapper/PROVENANCE.json", "modules/wrapper/docs/OSS_LICENSES.md"]
@@ -271,7 +276,6 @@ async function auditProvenance(root: string, issues: QaIssue[]): Promise<Provena
 function auditDuplication(root: string, issues: QaIssue[]): void {
   const duplicates = [
     ["modules/fast/base", "modules/base"],
-    ["modules/fast/math-engine", "modules/math-engine"]
   ] as const;
   for (const [copy, canonical] of duplicates) {
     if (existsSync(path.join(root, copy)) && existsSync(path.join(root, canonical))) {
@@ -285,8 +289,6 @@ const INTEGRATION_SECRET_SCAN_FILES = [
   "apps/agent/devmoter.module.json",
   "modules/fast/devmoter.module.json",
   "modules/base/devmoter.module.json",
-  "modules/office/devmoter.module.json",
-  "modules/math-engine/devmoter.module.json",
   "modules/wrapper/devmoter.module.json",
   "modules/security-agent/devmoter.module.json",
   "modules/fast/server/home-integration.mjs",

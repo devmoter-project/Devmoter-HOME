@@ -181,8 +181,8 @@ Module states come from facts, never from guesses:
 | DevMoter FAST | `modules/fast` | Probed via `DEVMOTER_HOME_FAST_URL` → `/api/health` (version reported). |
 | Devv-Agent | `apps/agent` control plane, `modules/devagent` agent runtime | Not Integrated into contract v1 on `main`; the existing manifest is provisional and owner reconciliation is tracked by the integration PRs. |
 | DevMoter BASE | `modules/base` | Probed via `DEVMOTER_HOME_BASE_URL` → `/v1/health`. |
-| DevMoter Office | `modules/office` | Library (format engines); shown as Unavailable as a standalone runtime. |
-| Math Engine | `modules/math-engine` | Rust library / CLI / WASM; shown as Unavailable as a standalone runtime. |
+| DevMoter Office | standalone `devmoter-office` (ledger row in `modules/SOURCES.tsv`) | Library (format engines); no source copy is kept in HOME. |
+| Math Engine | standalone `rust-math-engine` (ledger row in `modules/SOURCES.tsv`) | Rust library / CLI / WASM; no source copy is kept in HOME. |
 | Security Agent | `modules/security-agent` | Probed via `DEVMOTER_HOME_SECURITY_URL` → `/v1/health`; HOME reads `/v1/posture` (scan coverage, findings without secret values, audit chain, recovery keys). |
 | DevMoter Wrapper | `modules/wrapper` | Probed via `DEVMOTER_HOME_WRAPPER_URL` → `/v1/integration/health`; service-token-protected summary/application state is read only when the owner configures `service:home` credentials. |
 
