@@ -1,3 +1,0 @@
-# Linux specific
-
-MAKE=make

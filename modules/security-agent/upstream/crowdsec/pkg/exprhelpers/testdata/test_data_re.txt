@@ -1,2 +1,0 @@
-.*Crowdsec.*
-.*Crowd[sS]ec.*

@@ -67,6 +67,14 @@ free_mb() {
 # Git's tree id of a directory plus a hash of its uncommitted changes.
 fingerprint() {
   local tree dirty
+  # Fetched modules are their own checkouts pinned by modules/SOURCES.tsv.
+  if [ -d "$REPO/$1/.git" ]; then
+    tree="$(git -C "$REPO/$1" rev-parse HEAD 2>/dev/null || echo untracked)"
+    dirty="$(git -C "$REPO/$1" status --porcelain 2>/dev/null || true)"
+    if [ -n "$dirty" ]; then tree="$tree+dirty"; fi
+    printf '%s %s %s\n' "$tree" "$(uname -m)" "$(node --version 2>/dev/null)"
+    return 0
+  fi
   tree="$(git -C "$REPO" rev-parse "HEAD:$1" 2>/dev/null || echo untracked)"
   dirty="$(git -C "$REPO" status --porcelain -- "$1" 2>/dev/null || true)"
   if [ -n "$dirty" ]; then tree="$tree+$(git -C "$REPO" diff HEAD -- "$1" | sha256sum | cut -d ' ' -f 1)"; fi
@@ -111,6 +119,7 @@ secret() {
 }
 
 setup_fast() {
+  bash "$REPO/scripts/fetch-module.sh" fast || return 1
   local tool dir found
   for tool in opencode codex; do
     found=""
@@ -134,6 +143,7 @@ setup_fast() {
 }
 
 setup_base() {
+  bash "$REPO/scripts/fetch-module.sh" base || return 1
   npm_ci modules/base || return 1
   build modules/base/engines/sqlite "modules/base/build/$(uname -m)/.devmoter-sqlite-fingerprint" \
     npm run build:engines -- sqlite || return 1
@@ -160,12 +170,14 @@ setup_base() {
 }
 
 setup_wrapper() {
+  bash "$REPO/scripts/fetch-module.sh" wrapper || return 1
   npm_ci modules/wrapper || return 1
   npm_ci apps/wrapper || return 1
   build_ui apps/wrapper dist npm run build
 }
 
 setup_agent() {
+  bash "$REPO/scripts/fetch-module.sh" devagent || return 1
   npm_ci apps/agent && build apps/agent apps/agent/web/dist/.devmoter-source-fingerprint npm run build || return 1
   local hermes="$REPO/modules/devagent/.hermes/bin/hermes"
   local lock_stamp="$REPO/modules/devagent/.hermes/.devmoter-lock-sha256" lock_hash

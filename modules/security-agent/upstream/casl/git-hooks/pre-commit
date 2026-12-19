@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-
-
-packages/dx/bin/dx.js lint-staged

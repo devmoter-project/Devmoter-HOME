@@ -1,3 +1,0 @@
-# FreeBSD specific
-
-MAKE=gmake

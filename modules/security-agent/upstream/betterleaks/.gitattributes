@@ -1,2 +1,0 @@
-# Patch application fixtures require exact bytes, including line endings.
-/internal/gitdiff/testdata/** -text
