@@ -1,5 +1,5 @@
 import { createPasskey, getPasskey } from "./passkey.ts";
-import { type DetectionDisposition, HOME_API_PREFIX, type HomeDetection, type HomeAuthSession, type HomeAuthStatus, type HomeLoginActivity, type HomePasskey, type HomePermissions, type HomeTrustedDevice, type HomeVault, type HomeVaultLease, type HomeVaultStatus, type VaultCategory } from "@devmoter/contracts";
+import { type DetectionDisposition, HOME_API_PREFIX, type HomeDetection, type HomeAuthSession, type HomeAuthStatus, type HomeHostRecord, type HomeLoginActivity, type HomePasskey, type HomePermissions, type HomeTrustedDevice, type HomeVault, type HomeVaultLease, type HomeVaultStatus, type HostChangeInput, type HostRegistrationInput, type VaultCategory } from "@devmoter/contracts";
 
 export class AuthApiError extends Error {
   readonly status: number;
@@ -106,3 +106,22 @@ export const setLeaseBudget = (id: string, maxUses: number) => call<{ lease: Hom
 export const getDetection = () => call<HomeDetection>("GET", "/detection");
 export const markFinding = (input: { key: string; state: DetectionDisposition; reason: string; days: number }) => call<{ ok: true }>("POST", "/detection/mark", input);
 export const reopenFinding = (key: string) => call<{ ok: true }>("POST", "/detection/reopen", { key });
+
+async function hostCall<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${HOME_API_PREFIX}${path}`, {
+    method,
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!response.ok) throw new AuthApiError(response.status, typeof payload.error === "string" ? payload.error : `http-${response.status}`);
+  return payload as T;
+}
+
+export const listHosts = () => hostCall<{ hosts: HomeHostRecord[] }>("GET", "/hosts").then((r) => r.hosts);
+export const registerHost = (input: HostRegistrationInput) => hostCall<{ host: HomeHostRecord; approvalId: string }>("POST", "/hosts", input);
+export const approveHost = (hostId: string, approvalId: string) => hostCall<{ host: HomeHostRecord }>("POST", `/hosts/${encodeURIComponent(hostId)}/approve`, { approvalId, confirm: true });
+export const requestHostChange = (hostId: string, input: HostChangeInput) => hostCall<{ host: HomeHostRecord; approvalId: string }>("POST", `/hosts/${encodeURIComponent(hostId)}/change`, input);
+export const requestHostRevoke = (hostId: string, reason: string) => hostCall<{ host: HomeHostRecord; approvalId: string }>("POST", `/hosts/${encodeURIComponent(hostId)}/revoke`, { reason });

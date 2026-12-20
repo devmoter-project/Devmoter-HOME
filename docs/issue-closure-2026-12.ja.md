@@ -282,6 +282,14 @@
   古い状態のフェイルクローズド停止、合成接続先でのタイムアウト・負荷・リダイレクト/SSRF・
   ログ秘匿の検証、ARM64/x86_64・モバイル UI の検証範囲と復旧・信頼解除手順の記録。
 - 関連: #99、#469、#483。
+- 実装 (2026-12-20): `packages/contracts/src/integration/hosts.ts` に登録・承認・変更・失効と
+  フェイルクローズドの信頼判定契約を追加。`apps/home/server/host-registry.ts` に 0600 のローカル
+  保存（`DEVMOTER_HOME_HOSTS_FILE`、既定 `~/.config/devmoter-home/hosts.json`）、サーバー生成の
+  安定 `hostId`、オーナー束縛、承認待ち・承認済み・再承認待ち・失効の信頼状態、5 分の承認期限、
+  ホスト間で重複しない資格情報参照を実装。`apps/home/server/host-api.ts` にオーナーセッション・
+  同一オリジン JSON・承認時の再認可を必須とする API（登録・承認・変更申請・失効申請）を追加し、
+  `apps/home/src/features/auth/HostRegistry.tsx` を認証センターに表示。実機検証と他ホストへの
+  通信経路の受入は未実施。
 
 ## 5. 参考ファイル
 
@@ -290,6 +298,8 @@
 - `apps/home/server/agent-workspace.ts`、`apps/home/server/public-origin.ts`
 - `apps/agent/server/src/resources.ts`、`apps/agent/server/src/http.ts`
 - `apps/agent/web/src/lib/connection-state.ts`、`apps/agent/web/src/views/ChatView.tsx`
+- `apps/home/server/host-registry.ts`、`apps/home/server/host-api.ts`
+- `apps/home/src/features/auth/HostRegistry.tsx`、`apps/home/test/host-registry.test.ts`
 - `apps/wrapper/src/nav-status.ts`、`apps/wrapper/src/App.tsx`
 - `docs/fast-single-origin-transition.ja.md`、`docs/module-connection-audit-2026-12-02.ja.md`
 - `docs/feature-freeze-policy.ja.md`
