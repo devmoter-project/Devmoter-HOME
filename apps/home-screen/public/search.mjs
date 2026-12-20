@@ -20,6 +20,7 @@ export const PRODUCT_ALIASES = Object.freeze({
 
 export const STATUS_LABELS = Object.freeze({
   running: "稼働中",
+  "auth-required": "認証必要",
   degraded: "一部異常",
   stopped: "停止中",
   unknown: "状態不明",
@@ -28,6 +29,24 @@ export const STATUS_LABELS = Object.freeze({
 export function statusLabel(product) {
   if (!product?.implemented) return "未実装";
   return STATUS_LABELS[product.status] || "状態不明";
+}
+
+export function statusDetail(product) {
+  const label = statusLabel(product);
+  if (!product?.implemented) return label;
+  const reason = product.statusReason;
+  const code = Number.isInteger(product.httpStatus) ? product.httpStatus : null;
+  if (reason === "ok") return code != null ? `${label} (HTTP ${code})` : label;
+  if (reason === "auth_required") return `${label} (応答あり・未検証${code != null ? ` HTTP ${code}` : ""})`;
+  if (reason === "connection_refused") return `${label} (接続拒否)`;
+  if (reason === "timeout") return `${label} (タイムアウト)`;
+  if (reason === "unreachable") return `${label} (到達不可)`;
+  if (reason === "not_probed") return `${label} (未確認)`;
+  if (reason === "no_health_endpoint") return `${label} (確認先未設定)`;
+  if (typeof reason === "string" && reason.startsWith("http_")) {
+    return `${label} (HTTP ${code ?? reason.slice(5)})`;
+  }
+  return code != null ? `${label} (HTTP ${code})` : label;
 }
 
 function normalize(value) {
@@ -150,7 +169,7 @@ function productToCommand(product, remote) {
     ? "未実装"
     : remote && !product.url
       ? "遠隔未接続"
-      : statusLabel(product);
+      : statusDetail(product);
   const aliases = PRODUCT_ALIASES[product.id] || [];
   return {
     key: `product:${product.id}`,

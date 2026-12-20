@@ -3,6 +3,7 @@ import {
   parseRecentIds,
   recordRecentId,
   searchCommands,
+  statusDetail,
   statusLabel,
 } from "./search.mjs";
 
@@ -151,7 +152,7 @@ function renderHome() {
     }
     if (product.implemented) {
       const dot = el("span", `status-dot ${product.status}`);
-      dot.title = statusLabel(product);
+      dot.title = statusDetail(product);
       iconBox.append(dot);
     }
     tile.append(iconBox, el("span", "tile-name", product.name));
@@ -280,14 +281,17 @@ function renderSettings() {
   if (focusedThemeOpt) {
     themeButtons.find((item) => item.id === focusedThemeOpt)?.btn.focus();
   }
-  body.append(card(["ローカル専用"], "このランチャーでは稼働確認・監査情報の取得は行いません"));
+  body.append(card(["ローカル専用"], "稼働確認はループバック先のヘルス確認のみ行い、認証情報は送信しません。「認証必要」は応答あり・未検証を示します。監査・承認情報の取得は行いません。"));
   body.append(card(["製品"], `${state.products.length}件`));
   for (const product of state.products) {
+    const meta = product.implemented
+      ? [product.url || "URL未設定", statusDetail(product)].join(" · ")
+      : "未実装";
     body.append(
       card(
         [statusLabel(product)],
         product.name,
-        product.implemented ? product.url || "URL未設定" : "未実装"
+        meta
       )
     );
   }

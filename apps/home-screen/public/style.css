@@ -258,6 +258,7 @@ h1 { font-size: 20px; font-weight: 600; margin: 4px 0 16px; }
   background: var(--dot-idle);
 }
 .status-dot.running { background: var(--ok); }
+.status-dot.auth-required { background: var(--warn); }
 .status-dot.degraded { background: var(--warn); }
 .status-dot.stopped { background: var(--danger); }
 .tile.unimplemented, .tile[aria-disabled="true"] { opacity: 0.45; cursor: default; }
