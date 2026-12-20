@@ -16,6 +16,14 @@ const staticFiles = new Map([
 ]);
 const registry = parseLauncherRegistry(JSON.parse(await readFile(new URL("./registry.json", import.meta.url), "utf8")));
 
+function parseHealthPath(value) {
+  if (typeof value !== "string" || value.length === 0 || value.length > 128) return null;
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  if (/[\s\x00-\x1f\x7f]/.test(value)) return null;
+  if (value.includes("://")) return null;
+  return value;
+}
+
 /** Keep bad or repeated shortcut metadata from hiding valid local tiles. URLs are still checked separately. */
 export function parseLauncherRegistry(document) {
   const products = [];
@@ -24,13 +32,17 @@ export function parseLauncherRegistry(document) {
   const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   for (const row of rows) {
     if (!row || typeof row !== "object" || Array.isArray(row)) continue;
-    const { id, name, icon, implemented, url } = row;
+    const { id, name, icon, implemented, url, healthPath } = row;
     const label = typeof name === "string" ? name.replace(/[\x00-\x1f\x7f]/g, " ").trim().slice(0, 64) : "";
     if (typeof id !== "string" || id.length > 64 || !slug.test(id) || seen.has(id) ||
         typeof icon !== "string" || icon.length > 32 || !slug.test(icon) ||
         typeof implemented !== "boolean" || !label) continue;
     seen.add(id);
-    products.push({ id, name: label, icon, implemented, url: implemented && typeof url === "string" ? url : null });
+    products.push({
+      id, name: label, icon, implemented,
+      url: implemented && typeof url === "string" ? url : null,
+      healthPath: implemented ? parseHealthPath(healthPath) : null,
+    });
   }
   return products;
 }
@@ -60,10 +72,16 @@ function loopbackUrl(value) {
 }
 
 export function configuredState(homePort) {
-  const products = registry.map(({ id, name, icon, implemented, url }) => ({
+  const products = registry.map(({ id, name, icon, implemented, url, healthPath }) => ({
     id, name, icon, implemented,
     url: implemented ? loopbackUrl(url) : null,
-    status: "unknown", attention: 0, directLinkBlocked: false,
+    healthPath: implemented ? healthPath : null,
+    status: "unknown",
+    statusReason: "not_probed",
+    httpStatus: null,
+    checkedAt: null,
+    attention: 0,
+    directLinkBlocked: false,
   }));
   return {
     products,
@@ -75,8 +93,59 @@ export function configuredState(homePort) {
   };
 }
 
-export function createLauncher(homePort) {
-  const state = JSON.stringify(configuredState(homePort));
+export async function probeProduct(product, { fetchImpl = globalThis.fetch, timeoutMs = 800 } = {}) {
+  if (!product?.implemented) {
+    return { status: "unknown", statusReason: "not_implemented", httpStatus: null, checkedAt: null };
+  }
+  const safeUrl = loopbackUrl(product.url);
+  const healthPath = parseHealthPath(product.healthPath);
+  if (!safeUrl || !healthPath) {
+    return { status: "unknown", statusReason: "no_health_endpoint", httpStatus: null, checkedAt: null };
+  }
+  const probeUrl = new URL(healthPath, new URL(safeUrl).origin).href;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const checkedAt = new Date().toISOString();
+  try {
+    const res = await fetchImpl(probeUrl, {
+      method: "GET",
+      redirect: "error",
+      signal: controller.signal,
+    });
+    const httpStatus = res.status;
+    if (httpStatus >= 200 && httpStatus < 300) {
+      return { status: "running", statusReason: "ok", httpStatus, checkedAt };
+    }
+    if (httpStatus === 401 || httpStatus === 403) {
+      return { status: "auth-required", statusReason: "auth_required", httpStatus, checkedAt };
+    }
+    return { status: "degraded", statusReason: `http_${httpStatus}`, httpStatus, checkedAt };
+  } catch (err) {
+    const code = err?.cause?.code ?? err?.code;
+    if (code === "ECONNREFUSED") {
+      return { status: "stopped", statusReason: "connection_refused", httpStatus: null, checkedAt };
+    }
+    if (err?.name === "AbortError" || err?.name === "TimeoutError" || controller.signal.aborted) {
+      return { status: "unknown", statusReason: "timeout", httpStatus: null, checkedAt };
+    }
+    return { status: "unknown", statusReason: "unreachable", httpStatus: null, checkedAt };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function probedState(homePort, options = {}) {
+  const base = configuredState(homePort);
+  const products = await Promise.all(
+    base.products.map(async (product) => ({
+      ...product,
+      ...(await probeProduct(product, options)),
+    }))
+  );
+  return { ...base, products };
+}
+
+export function createLauncher(homePort, options = {}) {
   return createServer(async (req, res) => {
     const authority = req.headers.host;
     const boundPort = req.socket.localPort;
@@ -92,14 +161,15 @@ export function createLauncher(homePort) {
       res.writeHead(405, { Allow: "GET" }).end();
       return;
     }
-    // Only origin-form requests are accepted. No auth, secrets, probes or request forwarding.
+    // Only origin-form requests are accepted. Health probes are loopback-only and credential-free.
     if (!req.url?.startsWith("/") || req.url.startsWith("//")) {
       res.writeHead(400).end();
       return;
     }
     const pathname = req.url.split("?", 1)[0];
     if (pathname === "/api/state") {
-      res.writeHead(200, { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" }).end(state);
+      const body = JSON.stringify(await probedState(homePort, options));
+      res.writeHead(200, { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" }).end(body);
       return;
     }
     const file = staticFiles.get(pathname);

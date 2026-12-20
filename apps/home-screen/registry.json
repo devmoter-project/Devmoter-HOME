@@ -1,6 +1,7 @@
 {
   "products": [
     {
+      "healthPath": "/api/health",
       "icon": "bolt",
       "id": "fast",
       "implemented": true,
@@ -8,6 +9,7 @@
       "url": "http://127.0.0.1:8787/"
     },
     {
+      "healthPath": "/healthz",
       "icon": "agent",
       "id": "agent",
       "implemented": true,
@@ -15,6 +17,7 @@
       "url": "http://127.0.0.1:8650/"
     },
     {
+      "healthPath": "/api/config",
       "icon": "chat",
       "id": "connect",
       "implemented": true,
@@ -22,6 +25,7 @@
       "url": "http://127.0.0.1:8641/"
     },
     {
+      "healthPath": "/v1/health",
       "icon": "lock",
       "id": "vault",
       "implemented": true,
@@ -29,6 +33,7 @@
       "url": "http://127.0.0.1:8793/"
     },
     {
+      "healthPath": "/v1/integration/health",
       "icon": "box",
       "id": "wrapper",
       "implemented": true,
@@ -36,6 +41,7 @@
       "url": "http://127.0.0.1:8794/"
     },
     {
+      "healthPath": "/api/terminal/health",
       "icon": "terminal",
       "id": "terminal",
       "implemented": true,
@@ -43,6 +49,7 @@
       "url": "http://127.0.0.1:8795/"
     },
     {
+      "healthPath": "/v1/health",
       "icon": "globe",
       "id": "browser",
       "implemented": true,
@@ -50,6 +57,7 @@
       "url": "http://127.0.0.1:8796/"
     },
     {
+      "healthPath": "/v1/status",
       "icon": "book",
       "id": "knowledge",
       "implemented": true,
@@ -57,6 +65,7 @@
       "url": "http://127.0.0.1:8797/"
     },
     {
+      "healthPath": "/api/git/health",
       "icon": "branch",
       "id": "git",
       "implemented": true,
@@ -64,6 +73,7 @@
       "url": "http://127.0.0.1:8798/"
     },
     {
+      "healthPath": "/v1/health",
       "icon": "doc",
       "id": "office",
       "implemented": true,
@@ -71,6 +81,7 @@
       "url": "http://127.0.0.1:8799/"
     },
     {
+      "healthPath": "/v1/health",
       "icon": "db",
       "id": "db",
       "implemented": true,
@@ -78,6 +89,7 @@
       "url": "http://127.0.0.1:8800/"
     },
     {
+      "healthPath": "/v1/health",
       "icon": "shield",
       "id": "security-agent",
       "implemented": true,
@@ -85,6 +97,7 @@
       "url": "http://127.0.0.1:8801/console"
     },
     {
+      "healthPath": null,
       "icon": "eye",
       "id": "sentinel",
       "implemented": false,
