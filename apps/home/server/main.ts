@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { builtinModules, createModuleRegistry } from "@devmoter/module-registry";
 import { createHomeApi } from "./api.ts";
 import { ConfigError, readAllowedHosts, readServerConfig } from "./config.ts";
+import { hostRegistryFile } from "./host-registry.ts";
 import { redactDiagnosticText } from "./event-privacy.ts";
 import { createStaticHandler } from "./static.ts";
 
@@ -32,7 +33,8 @@ const api = createHomeApi({
   registry: createModuleRegistry(builtinModules),
   env: process.env,
   bind: config,
-  allowedHosts
+  allowedHosts,
+  hostsFile: hostRegistryFile(process.env)
 });
 const serveStatic = createStaticHandler(distDir, { allowedHosts });
 const serveAgent = createStaticHandler(path.join(repoRoot, "apps/agent/dist"), { allowedHosts, agentMount: true });

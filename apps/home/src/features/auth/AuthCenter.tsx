@@ -5,6 +5,7 @@ import { useI18n } from "../../i18n/I18nProvider.tsx";
 import type { MessageKey } from "../../i18n/messages.ts";
 import { AuthApiError, addPasskey, confirmMfa, disableMfa, enrollMfa, getMfa, listActivity, listDevices, listPasskeys, listSessions, logout, removeDevice, removePasskey, revokeOtherSessions, revokeSession, revokeSuspiciousSessions } from "../../services/auth-api.ts";
 import { passkeysSupported } from "../../services/passkey.ts";
+import { HostRegistry } from "./HostRegistry.tsx";
 
 const EVENTS: Record<string, MessageKey> = {
   login: "auth.event.login",
@@ -166,6 +167,7 @@ export function AuthCenter({ status, onChanged }: { status: HomeAuthStatus; onCh
   const others = (sessions ?? []).filter((s) => s.state === "active" && !s.current);
   const suspicious = others.filter((s) => s.suspicious);
   return (
+    <>
     <div className="dm-card dm-auth">
       <div className="dm-section__head">
         <h2>{t("auth.title")}</h2>
@@ -270,5 +272,7 @@ export function AuthCenter({ status, onChanged }: { status: HomeAuthStatus; onCh
         <p className="dm-muted">{t("auth.noActivity")}</p>
       )}
     </div>
+    <HostRegistry />
+    </>
   );
 }

@@ -307,6 +307,18 @@ button { font: inherit; color: inherit; }
 .dm-auth__add { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
 .dm-auth__add > p { flex-basis: 100%; margin: 0; }
 .dm-auth__secret { flex-basis: 100%; font-family: var(--font-mono); word-break: break-all; user-select: all; }
+.dm-hosts { display: grid; gap: 12px; }
+.dm-hosts__list { display: grid; gap: 12px; }
+.dm-hosts__form { display: grid; gap: 8px; margin-top: 8px; }
+.dm-host { border-top: 1px solid var(--border); padding-top: 10px; display: grid; gap: 6px; font-size: 13px; }
+.dm-host:first-child { border-top: 0; padding-top: 0; }
+.dm-host__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dm-host__id { font-family: var(--font-mono); font-size: 12px; word-break: break-all; }
+.dm-host__pending { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--border); }
+.dm-host__pending p { margin: 0; }
+.dm-host__endpoints { margin: 0; padding-left: 16px; }
+.dm-field textarea, .dm-field select { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
+.dm-field textarea { min-height: 64px; }
 .dm-login__or { margin: 0; text-align: center; font-size: 12px; }
 .dm-num { font-variant-numeric: tabular-nums; }
 

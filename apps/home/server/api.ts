@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { HOME_API_PREFIX, type HomeOverview, type HomeRuntime, type ModuleState, type ModuleStatusReport } from "@devmoter/contracts";
+import { HOME_API_PREFIX, type HomeAuthSession, type HomeOverview, type HomeRuntime, type ModuleState, type ModuleStatusReport } from "@devmoter/contracts";
 import { catalogModules, createModuleRegistry, type ModuleRegistry } from "@devmoter/module-registry";
 import { handleFastChatRead, handleFastChatSend, handleFastChatInterrupt, handleFastChatDecline, handleFastChatAccept } from "./fast-chat-read.ts";
 import { projectFastWorkspace } from "./fast-workspace.ts";
@@ -20,6 +20,8 @@ import { createModuleEventCollector } from "./module-events.ts";
 import { fetchSandbox } from "./sandbox.ts";
 import { securityPosture } from "./security.ts";
 import { fetchAgentReport, SECURITY_URL_ENV, type AgentResult } from "./security-agent.ts";
+import { handleHostApi } from "./host-api.ts";
+import { HostRegistry } from "./host-registry.ts";
 
 export interface HomeApiOptions {
   root: string;
@@ -35,12 +37,15 @@ export interface HomeApiOptions {
   eventWindowMs?: number;
   /** Catalog used by the integration API; defaults to the same active product catalog as HOME navigation. */
   integrationRegistry?: ModuleRegistry;
+  /** Owner-bound multi-host registry; main.ts passes the file, tests may inject an instance. */
+  hosts?: HostRegistry;
+  hostsFile?: string | null;
   now?: () => Date;
 }
 
 export interface HomeApi {
   overview(): Promise<HomeOverview>;
-  /** Handles HOME API routes; returns false for any other path. Read-only (GET/HEAD) except `/auth/*`. */
+  /** Handles HOME API routes; returns false for any other path. GET/HEAD except `/auth/*` and owner host mutations. */
   handle(req: IncomingMessage, res: ServerResponse): Promise<boolean>;
 }
 
@@ -65,6 +70,7 @@ export function createHomeApi(options: HomeApiOptions): HomeApi {
   const agentWorkspace = createAgentWorkspaceGateway(options.env, auth);
   const fastUi = createFastUiGateway(options.env, auth);
   const fastStatic = createFastUiStatic(options.root, options.env, options.allowedHosts);
+  const hosts = options.hosts ?? new HostRegistry({ file: options.hostsFile ?? null, now: () => now() });
   const integrationRegistry = options.integrationRegistry ?? createModuleRegistry(catalogModules);
   const integration = createModuleIntegrationGateway({
     root: options.root,
@@ -153,6 +159,7 @@ export function createHomeApi(options: HomeApiOptions): HomeApi {
     if (pathname !== HOME_API_PREFIX && !pathname.startsWith(`${HOME_API_PREFIX}/`)) return false;
     applySecurityHeaders(res, { csp: false });
     const integrationRoute = pathname === `${HOME_API_PREFIX}/integration` || pathname.startsWith(`${HOME_API_PREFIX}/integration/`);
+    const hostsRoute = pathname === `${HOME_API_PREFIX}/hosts` || pathname.startsWith(`${HOME_API_PREFIX}/hosts/`);
     if (rejectForeignHost(req, res, options.allowedHosts, integrationRoute ? "module" : "legacy")) return true;
     if (pathname.startsWith(FAST_SSO_PREFIX + "/")) {
       await fastSso(req, res, new URL(req.url ?? "/", "http://localhost"));
@@ -199,8 +206,8 @@ export function createHomeApi(options: HomeApiOptions): HomeApi {
       await auth.handle(req, res, pathname.slice(`${HOME_API_PREFIX}/auth`.length));
       return true;
     }
-    if (req.method !== "GET" && req.method !== "HEAD") {
-      res.setHeader("Allow", "GET, HEAD");
+    if (req.method !== "GET" && req.method !== "HEAD" && !(hostsRoute && req.method === "POST")) {
+      res.setHeader("Allow", hostsRoute ? "GET, POST" : "GET, HEAD");
       if (integrationRoute) sendModuleError(res, 405, "method_not_allowed", "Integration API routes are read-only");
       else sendJson(res, 405, { error: "method-not-allowed" });
       return true;
@@ -214,6 +221,7 @@ export function createHomeApi(options: HomeApiOptions): HomeApi {
       sendModuleError(res, 401, "unauthorized", "Authenticated HOME mode is required for workspaces");
       return true;
     }
+    let verifiedSession: HomeAuthSession | null = null;
     if (auth.mode === "required") {
       const session = await auth.check(req);
       if (session === "none") {
@@ -226,6 +234,11 @@ export function createHomeApi(options: HomeApiOptions): HomeApi {
         else sendJson(res, 503, { error: "auth-unavailable" });
         return true;
       }
+      verifiedSession = session;
+    }
+    if (hostsRoute) {
+      await handleHostApi(req, res, pathname, verifiedSession, auth.mode, { registry: hosts, auth });
+      return true;
     }
     if (fastWorkspaceRoute) {
       try {

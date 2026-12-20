@@ -11,3 +11,4 @@ export * from "./summary.ts";
 export * from "./task-handoff.ts";
 export * from "./home-control.ts";
 export * from "./project-refs.ts";
+export * from "./hosts.ts";
