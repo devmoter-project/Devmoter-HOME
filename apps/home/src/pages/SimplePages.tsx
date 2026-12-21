@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ModuleDefinition } from "@devmoter/module-registry";
 import type { ModuleStatusReport } from "@devmoter/contracts";
 import { Icon, StatusBadge } from "@devmoter/ui";
-import { fastOperations, readModuleIntegration } from "../features/integration/model.ts";
+import { fastOperations, readModuleIntegration, uiSetupCommand } from "../features/integration/model.ts";
 import { WrapperOperationsView } from "../features/integration/operations.tsx";
 import { reasonKey, STATE_TONE, stateLabelKey } from "../features/launcher/status.ts";
 import type { Connection } from "../hooks/useOverview.ts";
@@ -20,6 +20,15 @@ import { PermissionCenter } from "../features/permissions/PermissionCenter.tsx";
 
 function SourceStatus({ module, report, connection }: { module: ModuleDefinition; report: ModuleStatusReport | undefined; connection: Connection }) {
   const { t } = useI18n();
+  const setupCommand = uiSetupCommand(report);
+  if (setupCommand) {
+    return (
+      <span className="dm-muted">
+        <StatusBadge tone="warning" label={t("launcher.setupRequired")} />{" "}
+        {t("launcher.setupHint")} <code>{setupCommand}</code>
+      </span>
+    );
+  }
   return (
     <span className="dm-muted">
       <StatusBadge tone={STATE_TONE[report?.state ?? "unknown"]} label={t(stateLabelKey(report, connection))} />{" "}
@@ -37,6 +46,7 @@ export function ProjectsPage({ overview, modules, connection }: { overview: Over
   const wrapperReport = overview.data?.modules.find((report) => report.id === "wrapper");
   const fastIntegration = readModuleIntegration(fastReport);
   const wrapperIntegration = readModuleIntegration(wrapperReport);
+  const wrapperUsable = wrapperReport?.state === "running" && !uiSetupCommand(wrapperReport);
   const operations = fastOperations(fastIntegration.summary);
   const fastLocal = localModuleLink(fastReport?.openUrl, location.hostname);
   const wrapperLocal = localModuleLink(wrapperReport?.openUrl, location.hostname);
@@ -103,10 +113,10 @@ export function ProjectsPage({ overview, modules, connection }: { overview: Over
             {wrapper ? <SourceStatus module={wrapper} report={wrapperReport} connection={connection} /> : null}
           </div>
           <WrapperOperationsView summary={wrapperIntegration.summary} />
-          {wrapperReport?.state === "running" ? (
+          {wrapperUsable ? (
             <a className="dm-button dm-button--primary" href="/apps/wrapper/">{t("launcher.openWrapperWorkspace")}</a>
           ) : null}
-          {wrapperReport?.state === "running" && wrapperLocal ? (
+          {wrapperUsable && wrapperLocal ? (
             <details>
               <summary className="dm-muted">{t("launcher.openLocal")}</summary>
               <a className="dm-button" href={wrapperLocal} target="_blank" rel="noopener noreferrer">{t("launcher.openLocal")}</a>

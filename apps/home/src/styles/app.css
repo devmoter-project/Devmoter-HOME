@@ -16,8 +16,8 @@ button { font: inherit; color: inherit; }
 .dm-icon { flex: none; }
 .dm-muted { color: var(--text-2); font-size: 13px; }
 .dm-link { font-size: 13px; font-weight: 550; }
-.dm-skip { position: absolute; left: 8px; top: -48px; z-index: 100; padding: 8px 12px; background: var(--surface); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
-.dm-skip:focus { top: 8px; }
+.dm-skip { position: absolute; left: 8px; top: -48px; z-index: 100; padding: 8px 12px; background: var(--surface); border-radius: var(--radius-sm); }
+.dm-skip:focus { top: 8px; box-shadow: var(--shadow-lg); }
 
 /* Shell */
 .dm-app { min-height: 100vh; display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); grid-template-rows: var(--header-h) 1fr; grid-template-areas: "header header" "sidebar main"; }
@@ -269,8 +269,8 @@ button { font: inherit; color: inherit; }
 .dm-login__recovery { font-size: 13px; color: var(--text-2); justify-self: center; }
 .dm-login__remember { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-2); }
 .dm-field { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
-.dm-field input { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
-.dm-field input:focus-visible, .dm-field textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dm-field input, .dm-input { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
+.dm-field input:focus-visible, .dm-input:focus-visible, .dm-field textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .dm-auth h3 { margin: 8px 0 0; font-size: 14px; }
 .dm-auth__list { list-style: none; margin: 0; padding: 0; display: grid; }
 .dm-auth__list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
