@@ -9,9 +9,9 @@ import type { Connection } from "../../hooks/useOverview.ts";
 import { readModuleIntegration } from "../integration/model.ts";
 
 export function ModuleCard({ module, report, connection }: { module: ModuleDefinition; report: ModuleStatusReport | undefined; connection: Connection }) {
-  const { t, text, locale } = useI18n();
+  const { t, text } = useI18n();
   const localUrl = moduleLocalWorkspaceLink(module.id, report?.openUrl, location.hostname);
-  const fullFast = module.id === "fast" && connection === "connected" ? nativeFastLink(report, location.hostname) : null;
+  const fastUrl = module.id === "fast" && connection === "connected" ? nativeFastLink(report, location.hostname) : null;
   const reason = t(reasonKey(report, connection), { env: module.health?.urlEnv ?? "" });
   const integration = readModuleIntegration(report);
   const stateKey = module.kind === "library" && report?.reason === "no-runtime" ? "state.library" as MessageKey : stateLabelKey(report, connection);
@@ -51,7 +51,7 @@ export function ModuleCard({ module, report, connection }: { module: ModuleDefin
           {module.id === "devagent" && report?.state === "running" ? (
             <a className="dm-button dm-button--primary" href="/apps/agent/">{t("launcher.openWorkspace")}</a>
           ) : null}
-          {fullFast ? <a className="dm-button dm-button--primary" href={fullFast} target="_blank" rel="noopener noreferrer">{locale === "ja" ? "FAST 完全版を開く" : "Open full FAST"}</a> : null}
+          {fastUrl ? <a className="dm-button dm-button--primary" href={fastUrl} target="_blank" rel="noopener noreferrer">{t("launcher.openFast")} <Icon name="external" size={16} /></a> : null}
           {module.id !== "fast" && report?.state === "running" && localUrl ? (
             <details>
               <summary className="dm-muted">{t("launcher.openLocal")}</summary>

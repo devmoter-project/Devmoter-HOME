@@ -6,20 +6,20 @@
 - **Current Baseline**:
   - `apps/home/src/features/quick-actions/actions.ts` defines `new-project` (`development` / `fast`), `ai-session` (`development` / `fast`), and `launch-agent` (`agent` / `devagent`) with `status: "planned"`.
   - `apps/home/src/pages/ModulePage.tsx` exposes existing same-origin HTTPS entrypoints:
-    - FAST (`fast`): `/apps/fast/` and `<FastWorkspace />`
+    - FAST (`fast`): a link to FAST in its own tab
     - DevAgent (`devagent`): `/apps/agent/` (when `report?.state === "running"`)
 
 ## 2. Gap Analysis & Design per Issue
 
 ### #351: `[PDF改善][Quick] 新規プロジェクト`
-- **Existing**: Routes to `development` (`ModulePage` for `fast`), which links to `/apps/fast/`.
+- **Existing**: Routes to `development` (`ModulePage` for `fast`), which links to FAST.
 - **Gaps / Pending (#121)**:
   - Direct project creation modal/form from HOME Quick Actions is not yet implemented.
   - Needs explicit target directory/registration destination display, confirmation, cancellation, duplicate-name detection, and failure handling before calling FAST.
-- **Policy**: Keep `status: "planned"` in HOME Quick Actions; route to `development` (`/apps/fast/`). Never fake project creation success.
+- **Policy**: Keep `status: "planned"` in HOME Quick Actions; route to `development`. Never fake project creation success.
 
 ### #352: `[PDF改善][Quick] AIセッション開始`
-- **Existing**: Routes to `development` (`ModulePage` for `fast`), which hosts `<FastWorkspace />` and `/apps/fast/`.
+- **Existing**: Routes to `development` (`ModulePage` for `fast`), which links to FAST.
 - **Gaps / Pending (#121)**:
   - Direct provider selection, project selection, and new-session launch from HOME Quick Actions are not yet implemented.
   - Unconnected/unconfigured provider or stopped FAST runtime must be explicitly shown as unavailable/unconnected.

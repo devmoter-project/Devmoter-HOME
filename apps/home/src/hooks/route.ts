@@ -68,7 +68,6 @@ export function nativeFastLink(report: { state: string; openUrl?: string | null;
 /** Only pre-existing, same-origin workspace mounts; never use a reported URL here. */
 export function moduleWorkspaceHref(id: string, nav: NavSection): string {
   switch (id) {
-    case "fast": return "/apps/fast/";
     case "devagent": return "/apps/agent/";
     case "wrapper": return "/apps/wrapper/";
     default: return routeHref(nav);

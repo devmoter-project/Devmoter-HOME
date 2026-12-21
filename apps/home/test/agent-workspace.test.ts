@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fastLoopbackFetch } from "../server/fast-ui-gateway.ts";
+import { loopbackFetch } from "./loopback-fetch.ts";
 import { AGENT_WORKSPACE_PREFIX, agentWorkspaceRoute, createAgentWorkspaceGateway } from "../server/agent-workspace.ts";
 import { type HomeAuth } from "../server/home-auth.ts";
 
@@ -58,7 +58,7 @@ test("Gateway requires HOME auth and exact public origin, isolates Agent cookie 
   const endpoint = "http://127.0.0.1:" + port;
   const home = "devmoter_home_session=home1; devmoter_home_device=device1";
   // Send the actual public Host using the HTTP transport; Node fetch normalizes it to loopback.
-  const call = (suffix: string, init: RequestInit = {}) => fastLoopbackFetch(endpoint + prefix + suffix, {
+  const call = (suffix: string, init: RequestInit = {}) => loopbackFetch(endpoint + prefix + suffix, {
     ...init, headers: { host: "pc.example.ts.net", ...(init.headers as Record<string, string>) },
   });
   try {
@@ -156,7 +156,7 @@ test("opt-in Agent delegation uses only the dedicated file and current configure
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
   const endpoint = "http://127.0.0.1:" + (server.address() as { port: number }).port;
   const cookie = "devmoter_home_session=home1; devmoter_home_device=device1";
-  const call = (suffix: string, init: RequestInit = {}) => fastLoopbackFetch(endpoint + prefix + suffix, {
+  const call = (suffix: string, init: RequestInit = {}) => loopbackFetch(endpoint + prefix + suffix, {
     ...init, headers: { host: "pc.example.ts.net", ...(init.headers as Record<string, string>) }
   });
   try {

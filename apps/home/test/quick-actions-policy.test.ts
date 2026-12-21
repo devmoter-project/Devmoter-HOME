@@ -9,8 +9,8 @@ import {
 const ACTION_IDS: readonly DevQuickActionId[] = ["new-project", "ai-session", "launch-agent"];
 
 test("dev quick action policies require explicit confirmation and same-origin HTTPS entrypoints", () => {
-  assert.equal(DEV_QUICK_ACTION_POLICIES["new-project"].httpsEntrypoint, "/apps/fast/");
-  assert.equal(DEV_QUICK_ACTION_POLICIES["ai-session"].httpsEntrypoint, "/apps/fast/");
+  assert.equal(DEV_QUICK_ACTION_POLICIES["new-project"].httpsEntrypoint, "/#/development");
+  assert.equal(DEV_QUICK_ACTION_POLICIES["ai-session"].httpsEntrypoint, "/#/development");
   assert.equal(DEV_QUICK_ACTION_POLICIES["launch-agent"].httpsEntrypoint, "/apps/agent/");
   assert.equal(DEV_QUICK_ACTION_POLICIES["launch-agent"].requiresPermissionReview, true);
 

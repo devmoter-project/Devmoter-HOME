@@ -103,14 +103,11 @@ build() {
 build_ui() {
   local dir="$1" output="$2" stamp="$1/$2/.devmoter-source-fingerprint"
   shift 2
-  if [ ! -s "$REPO/$dir/$output/index.html" ] || { [ "$output" = dist-home ] && [ ! -s "$REPO/$dir/$output/build.json" ]; }; then
+  if [ ! -s "$REPO/$dir/$output/index.html" ]; then
     rm -f -- "$REPO/$stamp" || return 1
   fi
   build "$dir" "$stamp" "$@" || return 1
   [ -s "$REPO/$dir/$output/index.html" ] || return 1
-  if [ "$output" = dist-home ]; then
-    [ -s "$REPO/$dir/$output/build.json" ] || return 1
-  fi
   return 0
 }
 
@@ -134,11 +131,6 @@ setup_fast() {
   done
   npm_ci modules/fast || return 1
   build_ui modules/fast dist npm run build || return 1
-  if [ "$(setting DEVMOTER_HOME_FAST_UI_EXPERIMENTAL 0)" = 1 ]; then
-    if ! build_ui modules/fast dist-home npm run build:home; then
-      log "FAST HOME UI のビルドに失敗しました。通常の FAST は利用可能です。"
-    fi
-  fi
   return 0
 }
 

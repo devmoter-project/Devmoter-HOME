@@ -22,7 +22,7 @@ export function planFastTailnet(config: RuntimeConfig, homeStatus: unknown, fast
   if (!allowed.includes(a) || allowed.includes(b)) throw new Error("HOME allowed hosts must contain HOME but not FAST");
   if (!config.modules.fast.enabled.value || validateRuntimeConfig(config).some(x => x.severity === "error")) throw new Error("Runtime configuration is invalid or FAST is disabled");
   const origin = selectFastWorkspaceOrigin({
-    fullUrl: "https://" + b, basicEnabled: "0", basicOrigin: "", homeHosts: config.home.allowedHosts.value,
+    fullUrl: "https://" + b, homeHosts: config.home.allowedHosts.value,
     homeAuth: config.home.auth.value, securityEnabled: config.security.enabled.value,
     owner: config.settings.DEVMOTER_SECURITY_AGENT_SIGN_IN_USER?.value ?? ""
   });
@@ -52,9 +52,10 @@ export function checkFastServe(value: unknown, origin: string, target: string): 
 }
 
 export function patchFastTailnetEnv(text: string, origin: string): string {
+  // The last two belonged to the removed embedded screen; drop them from old files.
   const keys = new Set(["DEVMOTER_HOME_FAST_FULL_URL", "DEVMOTER_HOME_FAST_UI_EXPERIMENTAL", "DEVMOTER_HOME_FAST_UI_ORIGIN"]);
   const lines = text.split(/\r?\n/).filter(line => !keys.has(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line)?.[1] ?? ""));
-  return lines.join("\n").trimEnd() + "\nDEVMOTER_HOME_FAST_FULL_URL=" + origin + "\nDEVMOTER_HOME_FAST_UI_EXPERIMENTAL=0\nDEVMOTER_HOME_FAST_UI_ORIGIN=\n";
+  return lines.join("\n").trimEnd() + "\nDEVMOTER_HOME_FAST_FULL_URL=" + origin + "\n";
 }
 
 export function fastTailnetCommand(args: readonly string[], config: RuntimeConfig, io: { out(s: string): void; err(s: string): void }): number {

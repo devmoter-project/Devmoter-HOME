@@ -6,7 +6,7 @@ export interface QuickActionPolicy {
   id: DevQuickActionId;
   moduleId: "fast" | "devagent";
   /** Same-origin HTTPS entrypoint when the backing module is running. */
-  httpsEntrypoint: "/apps/fast/" | "/apps/agent/";
+  httpsEntrypoint: "/#/development" | "/apps/agent/";
   /** Whether explicit user confirmation is required before mutating or launching. */
   requiresExplicitConfirmation: boolean;
   /** Whether permission/scope summary must be shown before execution. */
@@ -17,14 +17,14 @@ export const DEV_QUICK_ACTION_POLICIES: Record<DevQuickActionId, QuickActionPoli
   "new-project": {
     id: "new-project",
     moduleId: "fast",
-    httpsEntrypoint: "/apps/fast/",
+    httpsEntrypoint: "/#/development",
     requiresExplicitConfirmation: true,
     requiresPermissionReview: false
   },
   "ai-session": {
     id: "ai-session",
     moduleId: "fast",
-    httpsEntrypoint: "/apps/fast/",
+    httpsEntrypoint: "/#/development",
     requiresExplicitConfirmation: true,
     requiresPermissionReview: false
   },
