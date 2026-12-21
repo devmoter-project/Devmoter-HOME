@@ -91,7 +91,7 @@ const Clarification = z.object({ requestId: z.string().min(1).max(256), answer: 
 const Steer = z.object({ input: z.string().min(1).max(16_384) }).strict();
 const Login = z.object({ token: z.string().min(1).max(512) }).strict();
 
-function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+function parse<S extends z.ZodTypeAny>(schema: S, value: unknown): z.output<S> {
   const r = schema.safeParse(value);
   if (!r.success) throw new HttpError(400, 'invalid_request', r.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '));
   return r.data;
