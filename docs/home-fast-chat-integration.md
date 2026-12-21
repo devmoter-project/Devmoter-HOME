@@ -2,6 +2,8 @@
 
 Refs #275, #282, #283. This is a staged, opt-in Web integration. The existing FAST interface remains available on the host. IPA/APK are out of scope.
 
+**Not usable with the current DevMoter-FAST (#546):** it does not serve `/v1/home/chat/*`. Leave the flags off.
+
 ## Supported boundary
 
 - Existing Codex threads: bounded plain-text history, explicit message send, execution-state tracking, exact-turn interrupt.
@@ -34,6 +36,6 @@ Run `devmoter config validate` before restarting services. The renderer passes v
 ## Verification
 
 - Root typecheck, unit tests and build; FAST adapter unit tests; Rust x64/ARM64 tests.
-- Combined CI invokes the real Security Agent HTTP handler with isolated test identities and credentials, actual HOME gateway and FAST adapters, and a mock Codex backend. No real command is executed and no production state is touched.
+- `scripts/qa/home-fast-chat-e2e.mjs` is not run in CI and fails until #546 is settled. It invokes the real Security Agent HTTP handler with isolated test identities and credentials, actual HOME gateway and FAST adapters, and a mock Codex backend. No real command is executed and no production state is touched.
 - Real browser/Tailscale, live Codex protocol compatibility, permissions and project access, existing FAST passkey interoperability and systemd deployment still require physical-host validation.
 - Token streaming, new-thread lifecycle, full file-change approval, other backends and the remaining modules are not implemented by these two PRs. No full-integration completion claim until those boundaries are tested.

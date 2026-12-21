@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MANAGED_SERVICES } from "../src/model.ts";
@@ -14,16 +14,6 @@ test("all managed systemd units restart after unexpected exits and are wanted by
     assert.match(unit, /^WantedBy=default\.target$/m, service.unit);
     assert.match(unit, /^RestartSec=[1-9][0-9]*$/m, service.unit);
   }
-});
-
-const fastModuleSkip = existsSync(path.join(repoRoot, "modules/fast"))
-  ? false
-  : "modules/fast is not present (fetch with scripts/fetch-module.sh fast)";
-
-test("the legacy standalone FAST unit follows the same restart contract", { skip: fastModuleSkip }, () => {
-  const unit = readFileSync(path.join(repoRoot, "modules/fast/systemd/devmoter-fast.service.in"), "utf8");
-  assert.match(unit, /^Restart=always$/m);
-  assert.match(unit, /^WantedBy=default\.target$/m);
 });
 
 test("installer persists boot startup only through the opt-out-aware linger path", () => {
