@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -84,7 +85,11 @@ test("ensureBaseConfig neither rewrites nor silently replaces an existing data s
   }
 });
 
-test("provisionFastBaseHistory creates and reuses one dedicated FAST credential in a private env file", async () => {
+const baseModuleSkip = existsSync(path.join(repoRoot, "modules/base"))
+  ? false
+  : "modules/base is not present (fetch with scripts/fetch-module.sh base)";
+
+test("provisionFastBaseHistory creates and reuses one dedicated FAST credential in a private env file", { skip: baseModuleSkip }, async () => {
   const dir = await tempdir();
   try {
     const configFile = path.join(dir, "config", "base.config.json");
@@ -119,7 +124,7 @@ test("provisionFastBaseHistory creates and reuses one dedicated FAST credential 
   }
 });
 
-test("provisionFastBaseHistory uses the first writable SQLite database when app is absent", async () => {
+test("provisionFastBaseHistory uses the first writable SQLite database when app is absent", { skip: baseModuleSkip }, async () => {
   const dir = await tempdir();
   try {
     const configFile = path.join(dir, "config", "base.config.json");
