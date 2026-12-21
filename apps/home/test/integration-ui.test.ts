@@ -15,6 +15,7 @@ import {
   libraryLoadState,
   readModuleIntegration,
   securityOperations,
+  uiSetupCommand,
   wrapperAppsState,
   type OperationalSummaryWithExtensions
 } from "../src/features/integration/model.ts";
@@ -376,4 +377,16 @@ test("Wrapper not-configured/offline/online states are distinct and Office/Math 
   assert.equal(coverage.reported, 4);
   assert.equal(coverage.unreported, 1);
   assert.equal(coverage.libraries, 2);
+});
+
+test("a running Wrapper without a built UI needs setup instead of being offered (Devmoter-OS-Medium#40)", () => {
+  const withUi = (id: string, ui: "pass" | "fail", state = "running") => statusReport(id, {
+    state,
+    integration: { readiness: { ...readiness(id), checks: [{ id: "ui-dist", status: ui, required: false }] } }
+  });
+  assert.equal(uiSetupCommand(withUi("wrapper", "fail")), "node scripts/setup-ui.mjs");
+  assert.equal(uiSetupCommand(withUi("wrapper", "pass")), null);
+  assert.equal(uiSetupCommand(withUi("wrapper", "fail", "stopped")), null, "a stopped process is reported as stopped");
+  assert.equal(uiSetupCommand(statusReport("wrapper")), null, "nothing is claimed without a readiness report");
+  assert.equal(uiSetupCommand(undefined), null);
 });

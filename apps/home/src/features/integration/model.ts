@@ -137,6 +137,19 @@ export function readModuleIntegration(report: ModuleStatusReport | undefined): M
   };
 }
 
+/** Setup command of a module whose process runs but whose UI has not been built. */
+const UI_SETUP_COMMANDS: Record<string, string> = { wrapper: "node scripts/setup-ui.mjs" };
+
+/**
+ * The command the operator has to run before the module's screen can be used,
+ * or null. HOME only shows it; it never installs or builds anything.
+ */
+export function uiSetupCommand(report: ModuleStatusReport | undefined): string | null {
+  if (report?.state !== "running") return null;
+  const checks = readModuleIntegration(report).readiness?.checks ?? [];
+  return checks.some((check) => check.id === "ui-dist" && check.status === "fail") ? UI_SETUP_COMMANDS[report.id] ?? null : null;
+}
+
 export interface IntegrationEndpointIssueGroup {
   endpoints: IntegrationEndpointKey[];
   endpoint: IntegrationEndpointStatus;
