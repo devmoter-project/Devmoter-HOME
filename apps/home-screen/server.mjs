@@ -55,8 +55,8 @@ export function readPorts(env = process.env) {
     }
     return Number(raw);
   };
-  const launcherPort = port("DEVMOTER_HOME_SCREEN_PORT", "8791");
-  const homePort = port("DEVMOTER_HOME_PORT", "8790");
+  const launcherPort = port("DEVMOTER_HOME_SCREEN_PORT", "8795");
+  const homePort = port("DEVMOTER_HOME_PORT", "8788");
   if (launcherPort === homePort) throw new Error("The launcher and HOME require distinct ports");
   return { launcherPort, homePort };
 }

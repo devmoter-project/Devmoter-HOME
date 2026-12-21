@@ -243,10 +243,14 @@ test("install-systemd-user refuses unsafe or misspelled auth startup profiles", 
 
 test("build-security-agent reports a missing build and refuses to install Rust when told not to", () => {
   const box = sandbox();
+  const fakeSrc = path.join(box.home, "security-agent-src");
+  mkdirSync(fakeSrc, { recursive: true });
+  writeFileSync(path.join(fakeSrc, "Cargo.toml"), "");
+  writeFileSync(path.join(fakeSrc, "Cargo.lock"), "");
+  box.setEnv({ DEVMOTER_SECURITY_SRC: fakeSrc, DEVMOTER_SKIP_MODULE_FETCH: "1", DEVMOTER_INSTALL_RUST: "0" });
   const check = box.run("build-security-agent.sh", "--check");
   assert.equal(check.status, 1);
   assert.match(check.stdout, /needs build/);
-  box.setEnv({ DEVMOTER_INSTALL_RUST: "0" });
   const refused = box.run("build-security-agent.sh");
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /cargo が見つかりません/);

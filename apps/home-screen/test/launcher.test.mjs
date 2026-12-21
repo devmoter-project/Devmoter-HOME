@@ -4,11 +4,11 @@ import test from "node:test";
 import { configuredState, createLauncher, parseLauncherRegistry, probeProduct, readPorts } from "../server.mjs";
 
 test("selects distinct standalone port defaults and validates overrides", () => {
-  assert.deepEqual(readPorts({}), { launcherPort: 8791, homePort: 8790 });
+  assert.deepEqual(readPorts({}), { launcherPort: 8795, homePort: 8788 });
   assert.deepEqual(readPorts({ DEVMOTER_HOME_SCREEN_PORT: "9877", DEVMOTER_HOME_PORT: "9878" }), {
     launcherPort: 9877, homePort: 9878,
   });
-  assert.throws(() => readPorts({ DEVMOTER_HOME_PORT: "8791" }), /distinct/);
+  assert.throws(() => readPorts({ DEVMOTER_HOME_PORT: "8795" }), /distinct/);
   assert.throws(() => readPorts({ DEVMOTER_HOME_SCREEN_PORT: "65536" }), /TCP port/);
 });
 

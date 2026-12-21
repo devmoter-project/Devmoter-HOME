@@ -93,10 +93,12 @@ function isLoopbackEndpointHost(hostname: string): boolean {
  * outside loopback; credentials, paths, queries and fragments are refused.
  */
 export function normalizeHostEndpoint(value: unknown): string | null {
-  if (typeof value !== "string" || value.length === 0 || value.length > 256 || /[\s\u0000-\u001f\u007f]/.test(value)) return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 256 || /[\s\u0000-\u001f\u007f]/.test(trimmed)) return null;
   let url: URL;
   try {
-    url = new URL(value);
+    url = new URL(trimmed);
   } catch {
     return null;
   }
@@ -107,7 +109,7 @@ export function normalizeHostEndpoint(value: unknown): string | null {
   return url.origin;
 }
 
-const CREDENTIAL_REF_PATTERN = /^(vault|security-agent):[A-Za-z0-9._/-]{1,120}$/;
+const CREDENTIAL_REF_PATTERN = /^(vault|security-agent):[A-Za-z0-9._:/-]{1,120}$/;
 
 export function isHostCredentialRef(value: unknown): value is HostCredentialRef {
   if (!isObject(value)) return false;

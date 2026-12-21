@@ -9,7 +9,7 @@ const read = (relative: string) => readFileSync(path.join(root, relative), "utf8
 
 test("module provenance rows use full commits for every imported upstream module", () => {
   const rows = read("modules/SOURCES.tsv").trim().split(/\r?\n/).slice(1).map((line) => line.split("\t"));
-  assert.deepEqual(rows.map((row) => row[0]).sort(), ["base", "devagent", "fast", "math-engine", "office", "security-agent"]);
+  assert.deepEqual(rows.map((row) => row[0]).sort(), ["base", "devagent", "fast", "math-engine", "office", "security-agent", "wrapper"]);
   for (const [module, repository, ref, commit] of rows) {
     assert.match(repository ?? "", /^https:\/\/github\.com\/[^/]+\/[^/]+$/, `${module} repository`);
     assert.equal(ref, "main", `${module} ref`);
