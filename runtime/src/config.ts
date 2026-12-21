@@ -45,6 +45,8 @@ export interface RuntimeConfig {
   parseIssues: ConfigIssue[];
   moduleSelectionIssues: ConfigIssue[];
   secretLikeFileKeys: string[];
+  /** Keys in the env file that nothing reads any more. */
+  retiredFileKeys: string[];
 }
 
 export interface PortAssignment {
@@ -66,18 +68,10 @@ export const RUNTIME_ENV_KEYS = [
   "DEVMOTER_SECURITY_DIR",
   "DEVMOTER_SECURITY_BIN_DIR",
   "DEVMOTER_SECURITY_AGENT_SIGN_IN_USER",
-  "DEVMOTER_SECURITY_CHAT_OWNER",
   "DEVMOTER_HOME_AGENT_SSO",
   "DEVMOTER_BASE_REQUIRE_SECURITY_READS",
   "DEVMOTER_HOME_FAST_FULL_URL",
   "DEVMOTER_HOME_FAST_SSO_ORIGIN",
-  "DEVMOTER_HOME_FAST_UI_EXPERIMENTAL",
-  "DEVMOTER_HOME_FAST_UI_ORIGIN",
-  "DEVMOTER_HOME_FAST_CHAT",
-  "DEVMOTER_HOME_FAST_SEND",
-  "DEVMOTER_HOME_FAST_INTERRUPT",
-  "DEVMOTER_HOME_FAST_DECLINE",
-  "DEVMOTER_HOME_FAST_ACCEPT",
   "DEVMOTER_BOOT_AUTOSTART",
   "DEVMOTER_FAST_PORT",
   "DEVMOTER_BASE_PORT",
@@ -86,6 +80,18 @@ export const RUNTIME_ENV_KEYS = [
   "DEVMOTER_WRAPPER_PORT",
   "OPENCODE_PORT"
 ] as const;
+
+/** Settings of the embedded FAST screen and chat, removed from HOME. Old env files may still contain them. */
+const RETIRED_ENV_KEYS = [
+  "DEVMOTER_SECURITY_CHAT_OWNER",
+  "DEVMOTER_HOME_FAST_UI_EXPERIMENTAL",
+  "DEVMOTER_HOME_FAST_UI_ORIGIN",
+  "DEVMOTER_HOME_FAST_CHAT",
+  "DEVMOTER_HOME_FAST_SEND",
+  "DEVMOTER_HOME_FAST_INTERRUPT",
+  "DEVMOTER_HOME_FAST_DECLINE",
+  "DEVMOTER_HOME_FAST_ACCEPT"
+];
 
 const KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*\s*=\s*.*$/;
 const KEY_CAPTURE = /^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/;
@@ -231,7 +237,8 @@ export function loadRuntimeConfig(options: LoadRuntimeConfigOptions): RuntimeCon
     settings,
     parseIssues: parsed.issues,
     moduleSelectionIssues: selection.issues,
-    secretLikeFileKeys: Object.keys(parsed.values).filter((key) => SECRET_KEY.test(key) && !SECRET_VALUE_REFERENCE.test(key)).sort()
+    secretLikeFileKeys: Object.keys(parsed.values).filter((key) => SECRET_KEY.test(key) && !SECRET_VALUE_REFERENCE.test(key)).sort(),
+    retiredFileKeys: RETIRED_ENV_KEYS.filter((key) => Object.hasOwn(parsed.values, key))
   };
 }
 
@@ -329,19 +336,8 @@ export function validateRuntimeConfig(config: RuntimeConfig): ConfigIssue[] {
   if (agentSso === "1" && (!config.modules.agent.enabled.value || !config.security.enabled.value || authMode !== "required" || !/^[A-Za-z0-9._-]{1,64}$/.test(rawPort(config, "DEVMOTER_SECURITY_AGENT_SIGN_IN_USER")))) {
     issues.push({ severity: "error", key: "DEVMOTER_HOME_AGENT_SSO", message: "Agent SSO requires enabled Agent and Security Agent, HOME auth=required and an explicit owner" });
   }
-  const chatKeys = ["DEVMOTER_HOME_FAST_CHAT", "DEVMOTER_HOME_FAST_SEND", "DEVMOTER_HOME_FAST_INTERRUPT", "DEVMOTER_HOME_FAST_DECLINE", "DEVMOTER_HOME_FAST_ACCEPT"];
-  for (const key of chatKeys) {
-    if (!["", "0", "1"].includes(rawPort(config, key))) issues.push({ severity: "error", key, message: `${key} must be 0 or 1` });
-  }
-  if (rawPort(config, "DEVMOTER_HOME_FAST_ACCEPT") === "1" && rawPort(config, "DEVMOTER_HOME_FAST_DECLINE") !== "1") issues.push({ severity: "error", key: "DEVMOTER_HOME_FAST_ACCEPT", message: "FAST approval acceptance requires DEVMOTER_HOME_FAST_DECLINE=1" });
-  const chat = rawPort(config, chatKeys[0]!) === "1";
-  const mutations = chatKeys.slice(1).some(key => rawPort(config, key) === "1");
-  const owner = rawPort(config, "DEVMOTER_SECURITY_CHAT_OWNER");
-  const fastOwner = rawPort(config, "DEVMOTER_SECURITY_AGENT_SIGN_IN_USER");
-  if (mutations && !chat) issues.push({ severity: "error", key: "DEVMOTER_HOME_FAST_CHAT", message: "FAST chat mutations require DEVMOTER_HOME_FAST_CHAT=1" });
-  if (chat && (!config.modules.fast.enabled.value || !config.security.enabled.value || authMode !== "required" ||
-      !/^[A-Za-z0-9._-]{1,64}$/.test(owner) || owner !== fastOwner)) {
-    issues.push({ severity: "error", key: "DEVMOTER_HOME_FAST_CHAT", message: "FAST chat requires enabled FAST and Security Agent, HOME auth=required and identical explicit Security Agent chat and FAST owners" });
+  for (const key of config.retiredFileKeys) {
+    issues.push({ severity: "warning", key, message: `${key} is no longer used: HOME only links to FAST now. Remove it from the env file.` });
   }
   for (const key of config.secretLikeFileKeys) {
     issues.push({ severity: "warning", key, message: `${key} looks like a secret; the shared runtime env file is non-secret configuration. Keep secrets in module-specific owner-only files.` });

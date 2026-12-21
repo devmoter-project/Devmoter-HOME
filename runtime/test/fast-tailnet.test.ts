@@ -24,10 +24,10 @@ test("Serve validation accepts only the intended private HTTPS root", () => {
   assert.throws(() => checkFastServe(good, o, "http://127.0.0.1:9999"));
   assert.throws(() => checkFastServe({ ...good, TCP: { ...good.TCP, "80": {} } }, o, t));
 });
-test("config patch preserves unrelated settings and removes conflicting basic config", () => {
+test("config patch preserves unrelated settings and drops the retired embedded-screen settings", () => {
   const text = patchFastTailnetEnv("KEEP=1\nDEVMOTER_HOME_FAST_UI_EXPERIMENTAL=1\nDEVMOTER_HOME_FAST_UI_ORIGIN=https://home.test.ts.net\n", "https://fast.test.ts.net");
   assert.match(text, /^KEEP=1\n/);
   assert.match(text, /DEVMOTER_HOME_FAST_FULL_URL=https:\/\/fast.test.ts.net/);
-  assert.match(text, /DEVMOTER_HOME_FAST_UI_EXPERIMENTAL=0/);
+  assert.doesNotMatch(text, /FAST_UI_/);
   assert.doesNotMatch(text, /home.test.ts.net/);
 });

@@ -44,8 +44,6 @@ export interface ModuleStatusReport {
   openUrl: string | null;
   /** Explicit operator-configured HTTPS FAST native workspace; never a health probe target. */
   nativeWorkspaceUrl?: string;
-  /** FAST Basic launch prerequisites, not an authorization or live E2E guarantee. */
-  fastBasic?: { state: "disabled" | "configuration-required" | "bundle-missing" } | { state: "configured"; origin: string };
   checkedAt: string;
 }
 
@@ -499,5 +497,3 @@ export interface HomeLoginActivity {
 // Integration-wide module contracts (identity, health, readiness,
 // capabilities, errors, events, API versions and dependency declarations).
 export * from "./integration/index.ts";
-
-export * from "./fast-chat.ts";

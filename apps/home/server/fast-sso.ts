@@ -60,8 +60,7 @@ export function createFastSsoBroker(env: NodeJS.ProcessEnv, auth: Pick<HomeAuth,
   const home = origin(env.DEVMOTER_HOME_FAST_SSO_ORIGIN), fast = origin(env.DEVMOTER_HOME_FAST_FULL_URL);
   const owner = env.DEVMOTER_SECURITY_AGENT_SIGN_IN_USER?.trim();
   const enabled = !!home && !!fast && new URL(home).hostname !== new URL(fast).hostname &&
-    !!owner && /^[a-zA-Z0-9._-]{1,64}$/.test(owner) && auth.mode === "required" && !!auth.checkWorkspaceSession &&
-    env.DEVMOTER_HOME_FAST_UI_EXPERIMENTAL !== "1";
+    !!owner && /^[a-zA-Z0-9._-]{1,64}$/.test(owner) && auth.mode === "required" && !!auth.checkWorkspaceSession;
   const pending = new Map<string, Pending>();
   const grants = new Map<string, Parent>();
   const clean = () => {

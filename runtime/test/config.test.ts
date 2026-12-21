@@ -70,12 +70,8 @@ test("wrapper can be selected or disabled like the other module services", () =>
   assert.deepEqual(runtimePortAssignments(none).map((item) => item.id), ["home", "security-agent"]);
 });
 
-test("unified FAST chat configuration fails closed and requires matching owners", () => {
-  const errors = (text: string) => validateRuntimeConfig(load(text)).filter(i => i.severity === "error");
-  assert.ok(errors("DEVMOTER_HOME_FAST_SEND=1\n").some(i => i.key === "DEVMOTER_HOME_FAST_CHAT"));
-  assert.ok(errors("DEVMOTER_HOME_FAST_CHAT=1\n").some(i => i.key === "DEVMOTER_HOME_FAST_CHAT"));
-  const valid = "DEVMOTER_HOME_MODULES=fast\nDEVMOTER_HOME_AUTH=required\nDEVMOTER_SECURITY_CHAT_OWNER=owner\nDEVMOTER_SECURITY_AGENT_SIGN_IN_USER=owner\nDEVMOTER_HOME_FAST_CHAT=1\nDEVMOTER_HOME_FAST_SEND=1\n";
-  assert.deepEqual(errors(valid), []);
-  assert.ok(errors(valid.replace("SIGN_IN_USER=owner", "SIGN_IN_USER=other")).some(i => i.key === "DEVMOTER_HOME_FAST_CHAT"));
-  assert.ok(errors(valid.replace("FAST_SEND=1", "FAST_SEND=maybe")).some(i => i.key === "DEVMOTER_HOME_FAST_SEND"));
+test("settings of the removed FAST chat and embedded screen only cause a warning", () => {
+  const issues = validateRuntimeConfig(load("DEVMOTER_HOME_FAST_CHAT=1\nDEVMOTER_HOME_FAST_UI_EXPERIMENTAL=1\n"));
+  assert.deepEqual(issues.filter(i => i.severity === "error"), []);
+  assert.deepEqual(issues.filter(i => /no longer used/.test(i.message)).map(i => i.key), ["DEVMOTER_HOME_FAST_UI_EXPERIMENTAL", "DEVMOTER_HOME_FAST_CHAT"]);
 });

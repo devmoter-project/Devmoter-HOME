@@ -33,7 +33,7 @@ test("remote browsers cannot be sent to their own loopback", () => {
 });
 
 test("module switcher uses only known workspace mounts and internal management routes", () => {
-  assert.equal(moduleWorkspaceHref("fast", "development"), "/apps/fast/");
+  assert.equal(moduleWorkspaceHref("fast", "development"), "#/development");
   assert.equal(moduleWorkspaceHref("devagent", "agent"), "/apps/agent/");
   assert.equal(moduleWorkspaceHref("wrapper", "projects"), "/apps/wrapper/");
   assert.equal(moduleWorkspaceHref("base", "database"), "#/database");
@@ -60,7 +60,7 @@ test("Agent and Wrapper primary mounts are internal while host maintenance links
   }
 });
 
-test("full FAST link uses explicit remote HTTPS or local host only, never the basic mount", () => {
+test("FAST link uses explicit remote HTTPS or local host only", () => {
   const report = { state: "running", openUrl: "http://127.0.0.1:8787/" };
   assert.equal(nativeFastLink(report, "localhost"), report.openUrl);
   assert.equal(nativeFastLink(report, "home.example.net"), null);

@@ -7,19 +7,10 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { selectFastWorkspaceOrigin } from "../src/fast-workspace-origin.ts";
 
-const base = { fullUrl: "", basicEnabled: "0", basicOrigin: "", homeHosts: "home.example.net", homeAuth: "required", securityEnabled: true, owner: "devmoter" };
+const base = { fullUrl: "", homeHosts: "home.example.net", homeAuth: "required", securityEnabled: true, owner: "devmoter" };
 
 test("no opt-in leaves the standalone origin unchanged", () => {
   assert.equal(selectFastWorkspaceOrigin({ ...base, homeAuth: "off", securityEnabled: false }), "");
-});
-test("basic workspace propagates the existing HTTPS origin", () => {
-  assert.equal(selectFastWorkspaceOrigin({ ...base, basicEnabled: "1", basicOrigin: "https://home.example.net/" }), "https://home.example.net");
-});
-test("basic workspace requires an explicitly allowed HOME hostname", () => {
-  for (const homeHosts of ["", "different.example.net", "home.example.net.evil.example"]) {
-    assert.throws(() => selectFastWorkspaceOrigin({ ...base, homeHosts, basicEnabled: "1", basicOrigin: "https://home.example.net" }), /allowed HOME hostname/);
-  }
-  assert.equal(selectFastWorkspaceOrigin({ ...base, homeHosts: "HOME.EXAMPLE.NET.", basicEnabled: "1", basicOrigin: "https://home.example.net" }), "https://home.example.net");
 });
 test("full FAST uses its own HTTPS hostname", () => {
   assert.equal(selectFastWorkspaceOrigin({ ...base, fullUrl: "https://fast.example.net:8443/" }), "https://fast.example.net:8443");
@@ -27,9 +18,9 @@ test("full FAST uses its own HTTPS hostname", () => {
     assert.throws(() => selectFastWorkspaceOrigin({ ...base, fullUrl }));
   }
 });
-test("full and basic cannot silently conflict; authentication remains required", () => {
+test("authentication, an owner and a HOME hostname are required", () => {
   const full = { ...base, fullUrl: "https://fast.example.net" };
-  for (const override of [{ basicEnabled: "1" }, { homeAuth: "off" }, { securityEnabled: false }, { owner: "" }, { homeHosts: "" }, { basicOrigin: "https://fast.example.net" }]) {
+  for (const override of [{ homeAuth: "off" }, { securityEnabled: false }, { owner: "" }, { homeHosts: "" }]) {
     assert.throws(() => selectFastWorkspaceOrigin({ ...full, ...override }));
   }
 });
@@ -50,13 +41,13 @@ test("installer renders only the selected FAST public origin; no network changes
     const run = (settings: string) => {
       writeFileSync(envFile, common + settings);
       return spawnSync("bash", [fileURLToPath(new URL("../../scripts/install-systemd-user.sh", import.meta.url)), "--print"], {
-        env: { ...process.env, XDG_CONFIG_HOME: configHome, DEVMOTER_HOME_NODE: process.execPath, DEVMOTER_HOME_FAST_FULL_URL: "", DEVMOTER_HOME_FAST_UI_ORIGIN: "", DEVMOTER_HOME_FAST_UI_EXPERIMENTAL: "0" },
+        env: { ...process.env, XDG_CONFIG_HOME: configHome, DEVMOTER_HOME_NODE: process.execPath, DEVMOTER_HOME_FAST_FULL_URL: "" },
         encoding: "utf8"
       });
     };
-    const basic = run("DEVMOTER_HOME_FAST_UI_EXPERIMENTAL=1\nDEVMOTER_HOME_FAST_UI_ORIGIN=https://home.example.net\n");
-    assert.equal(basic.status, 0, basic.stderr);
-    assert.match(basic.stdout, /Environment=DEVMOTER_PUBLIC_ORIGIN=https:\/\/home\.example\.net\n/);
+    const retired = run("DEVMOTER_HOME_FAST_UI_EXPERIMENTAL=1\nDEVMOTER_HOME_FAST_UI_ORIGIN=https://home.example.net\nDEVMOTER_HOME_FAST_CHAT=1\n");
+    assert.equal(retired.status, 0, retired.stderr);
+    assert.doesNotMatch(retired.stdout, /DEVMOTER_PUBLIC_ORIGIN|FAST_CHAT|FAST_UI_/, "old settings are ignored");
     const full = run("DEVMOTER_HOME_FAST_FULL_URL=https://fast.example.net\n");
     assert.equal(full.status, 0, full.stderr);
     assert.match(full.stdout, /Environment=DEVMOTER_PUBLIC_ORIGIN=https:\/\/fast\.example\.net\n/);
