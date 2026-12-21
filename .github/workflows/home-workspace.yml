@@ -3,17 +3,9 @@ on:
   pull_request:
     paths:
       - 'apps/home/**'
-      - 'modules/fast/server/home-chat-read.mjs'
-      - 'modules/fast/server/home-chat-send.mjs'
-      - 'modules/fast/server/home-chat-interrupt.mjs'
-      - 'modules/fast/server/home-chat-approval.mjs'
-      - 'modules/fast/server/security-agent-gate.mjs'
-      - 'modules/fast/server.mjs'
-      - 'modules/fast/test/home-chat-read.test.mjs'
-      - 'modules/fast/test/home-chat-send.test.mjs'
-      - 'modules/fast/test/home-chat-interrupt.test.mjs'
-      - 'modules/fast/test/home-chat-approval.test.mjs'
+      - 'modules/SOURCES.tsv'
       - 'packages/**'
+      - 'scripts/fetch-module.sh'
       - 'runtime/**'
       - 'scripts/install-systemd-user.sh'
       - 'systemd/**'
@@ -47,6 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      # modules/ is not tracked; fetch the commit pinned in modules/SOURCES.tsv.
+      - run: bash scripts/fetch-module.sh fast
       - run: node --check modules/fast/server.mjs
       - run: node --test modules/fast/test/home-chat-read.test.mjs modules/fast/test/home-chat-send.test.mjs modules/fast/test/home-chat-interrupt.test.mjs modules/fast/test/home-chat-approval.test.mjs
   chat-e2e:
@@ -59,8 +53,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci --ignore-scripts
+      # DevMoter-Security-Agent is private and the default token cannot read it.
+      # Set DEVMOTER_MODULES_TOKEN (contents: read on that repository) to run this.
+      - name: Fetch pinned modules
+        id: modules
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+          MODULES_TOKEN: ${{ secrets.DEVMOTER_MODULES_TOKEN }}
+        run: |
+          bash scripts/fetch-module.sh fast
+          if [ -z "$MODULES_TOKEN" ]; then
+            echo "::warning title=chat-e2e not run::DEVMOTER_MODULES_TOKEN is not set, so modules/security-agent cannot be fetched."
+            exit 0
+          fi
+          basic="$(printf 'x-access-token:%s' "$MODULES_TOKEN" | base64 -w0)"
+          echo "::add-mask::$basic"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic" \
+            bash scripts/fetch-module.sh security-agent
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - if: steps.modules.outputs.ready == 'true'
+        run: npm ci --ignore-scripts
       - name: Real Security Agent / HOME / FAST adapter HTTP test
+        if: steps.modules.outputs.ready == 'true'
         working-directory: modules/security-agent
         env:
           DEVMOTER_CHAT_E2E_NODE_SCRIPT: ${{ github.workspace }}/scripts/qa/home-fast-chat-e2e.mjs
