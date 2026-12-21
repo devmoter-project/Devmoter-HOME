@@ -9,7 +9,7 @@ const read = (relative: string) => readFileSync(path.join(root, relative), "utf8
 
 test("module provenance rows use full commits for every imported upstream module", () => {
   const rows = read("modules/SOURCES.tsv").trim().split(/\r?\n/).slice(1).map((line) => line.split("\t"));
-  assert.deepEqual(rows.map((row) => row[0]).sort(), ["base", "devagent", "fast", "math-engine", "office", "security-agent"]);
+  assert.deepEqual(rows.map((row) => row[0]).sort(), ["base", "devagent", "fast", "math-engine", "office", "security-agent", "wrapper"]);
   for (const [module, repository, ref, commit] of rows) {
     assert.match(repository ?? "", /^https:\/\/github\.com\/[^/]+\/[^/]+$/, `${module} repository`);
     assert.equal(ref, "main", `${module} ref`);
@@ -17,7 +17,11 @@ test("module provenance rows use full commits for every imported upstream module
   }
 });
 
-test("BASE engines are pinned by commit and tree, carry license files, and have offline/online verification", () => {
+const baseModuleSkip = existsSync(path.join(root, "modules/base"))
+  ? false
+  : "modules/base is not present (fetch with scripts/fetch-module.sh base)";
+
+test("BASE engines are pinned by commit and tree, carry license files, and have offline/online verification", { skip: baseModuleSkip }, () => {
   const manifest = JSON.parse(read("modules/base/engines/manifest.json")) as { engines: { name: string; directory: string; repository: string; branch: string; commit: string; tree: string; licenseFile: string }[] };
   assert.equal(manifest.engines.length, 4);
   for (const engine of manifest.engines) {
@@ -33,7 +37,7 @@ test("BASE engines are pinned by commit and tree, carry license files, and have 
   assert.match(verifier, /compare\/\$\{pin\.commit\}/);
 });
 
-test("engine builds record provenance and the container build is digest-pinned, offline and read-only", () => {
+test("engine builds record provenance and the container build is digest-pinned, offline and read-only", { skip: baseModuleSkip }, () => {
   const build = read("modules/base/scripts/build/build.ts");
   assert.match(build, /['"]archive['"]/);
   assert.match(build, /BUILD_INFO\.json/);

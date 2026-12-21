@@ -10,7 +10,7 @@
 set -Eeuo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-SRC="$REPO/modules/security-agent"
+SRC="${DEVMOTER_SECURITY_SRC:-$REPO/modules/security-agent}"
 BIN_DIR="${DEVMOTER_SECURITY_BIN_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/devmoter-home/bin}"
 TARGET_DIR="${DEVMOTER_SECURITY_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/devmoter-home/security-agent-target}"
 STAMP="$BIN_DIR/.devmoter-security-source"
@@ -19,7 +19,7 @@ MIN_FREE_MB="${DEVMOTER_SECURITY_MIN_FREE_MB:-1500}"
 
 fail() { printf '失敗: %s\n' "$*" >&2; exit 1; }
 
-if [ "${1:-}" != "--check" ]; then
+if [ "${1:-}" != "--check" ] && [ "${DEVMOTER_SKIP_MODULE_FETCH:-0}" != "1" ] && [ "$SRC" = "$REPO/modules/security-agent" ]; then
   bash "$REPO/scripts/fetch-module.sh" security-agent || fail "Security Agent の取得に失敗しました (modules/SOURCES.tsv のピン留め SHA)。"
 fi
 

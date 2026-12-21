@@ -201,4 +201,9 @@ export function validateLocalServiceAccessRequirement(value: unknown, path: stri
   if (value.boundary === "loopback" && value.exposes === "operation") {
     issues.push(issue(`${path}.exposes`, "invalid_exposes", "unauthenticated loopback access cannot expose operations"));
   }
+  // Security decision (#539): owner-session is limited to availability/summary on local
+  // services; exposing mutating/execution operations requires a service-token or module-session.
+  if (value.boundary === "owner-session" && value.exposes === "operation") {
+    issues.push(issue(`${path}.exposes`, "invalid_exposes", "owner-session cannot expose operations directly; use service-token or module-session"));
+  }
 }

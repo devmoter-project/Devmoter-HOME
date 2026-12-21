@@ -30,6 +30,10 @@ export interface AppDeps {
   homeUrl?: string;
   /** Explicit owner-operated HOME delegation; separate from direct Agent login. */
   authorizeHomeDelegation?: HomeDelegationAuthorizer;
+  /** Session lifetime in milliseconds (defaults to 24 hours). */
+  sessionTtlMs?: number;
+  /** Maximum concurrent login sessions (defaults to 64). */
+  sessionMaxCount?: number;
 }
 
 class HttpError extends Error {
@@ -54,6 +58,8 @@ interface Ctx {
 type Handler = (ctx: Ctx) => Promise<unknown>;
 
 const COOKIE = 'dm_agent_session';
+const DEFAULT_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_SESSION_MAX_COUNT = 64;
 const BODY_LIMIT = 1024 * 1024;
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
@@ -85,7 +91,7 @@ const Clarification = z.object({ requestId: z.string().min(1).max(256), answer: 
 const Steer = z.object({ input: z.string().min(1).max(16_384) }).strict();
 const Login = z.object({ token: z.string().min(1).max(512) }).strict();
 
-function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+function parse<S extends z.ZodTypeAny>(schema: S, value: unknown): z.output<S> {
   const r = schema.safeParse(value);
   if (!r.success) throw new HttpError(400, 'invalid_request', r.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '));
   return r.data;
@@ -105,7 +111,22 @@ function runView(r: RunRecord) {
 }
 
 export function createApp(deps: AppDeps): Server {
-  const sessions = new Set<string>();
+  const sessionTtlMs = deps.sessionTtlMs ?? DEFAULT_SESSION_TTL_MS;
+  const sessionMaxCount = deps.sessionMaxCount ?? DEFAULT_SESSION_MAX_COUNT;
+  const sessionMaxAgeSec = Math.max(1, Math.floor(sessionTtlMs / 1000));
+  const sessions = new Map<string, number>();
+  const pruneSessions = (now = Date.now()): void => {
+    for (const [sid, createdAt] of sessions) {
+      if (now - createdAt >= sessionTtlMs) sessions.delete(sid);
+    }
+  };
+  const isSecureRequest = (req: IncomingMessage): boolean => {
+    const proto = req.headers['x-forwarded-proto'];
+    if (typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https') return true;
+    return Boolean((req.socket as { encrypted?: boolean } | undefined)?.encrypted);
+  };
+  const formatSessionCookie = (value: string, maxAge: number, req: IncomingMessage): string =>
+    `${COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${isSecureRequest(req) ? '; Secure' : ''}`;
   const resources = deps.resources ?? new ResourceStore(null);
   // Fail closed: a management change must be auditable before it is applied.
   const audited = (kind: string): void => {
@@ -121,7 +142,14 @@ export function createApp(deps: AppDeps): Server {
   const isAuthed = (req: IncomingMessage) => {
     const cookie = req.headers.cookie ?? '';
     const m = cookie.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
-    if (m && sessions.has(m.slice(COOKIE.length + 1))) return true;
+    if (m) {
+      const sid = m.slice(COOKIE.length + 1);
+      const createdAt = sessions.get(sid);
+      if (createdAt !== undefined) {
+        if (Date.now() - createdAt < sessionTtlMs) return true;
+        sessions.delete(sid);
+      }
+    }
     const auth = req.headers.authorization;
     return typeof auth === 'string' && auth.startsWith('Bearer ') && safeEqual(auth.slice(7), deps.accessToken);
   };
@@ -184,22 +212,29 @@ export function createApp(deps: AppDeps): Server {
     }],
     ['GET', /^\/healthz$/, async () => ({ ok: true, module: 'agent', version: MODULE_VERSION })],
     ['GET', /^\/api\/auth\/status$/, async ({ req }) => ({ authenticated: isAuthed(req) })],
-    ['POST', /^\/api\/auth\/login$/, async ({ body, res }) => {
+    ['POST', /^\/api\/auth\/login$/, async ({ req, body, res }) => {
       const { token } = parse(Login, await body());
       if (!safeEqual(token, deps.accessToken)) {
         deps.audit.record({ kind: 'auth.login', decision: 'deny' });
         throw new HttpError(401, 'invalid_token', 'Access token is not valid');
       }
+      const now = Date.now();
+      pruneSessions(now);
+      while (sessions.size >= sessionMaxCount) {
+        const oldest = sessions.keys().next().value;
+        if (oldest === undefined) break;
+        sessions.delete(oldest);
+      }
       const sid = randomBytes(32).toString('base64url');
-      sessions.add(sid);
-      res.setHeader('Set-Cookie', `${COOKIE}=${sid}; HttpOnly; SameSite=Strict; Path=/`);
+      sessions.set(sid, now);
+      res.setHeader('Set-Cookie', formatSessionCookie(sid, sessionMaxAgeSec, req));
       deps.audit.record({ kind: 'auth.login', decision: 'allow' });
       return { authenticated: true };
     }],
     ['POST', /^\/api\/auth\/logout$/, async ({ req, res }) => {
       const m = (req.headers.cookie ?? '').split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
       if (m) sessions.delete(m.slice(COOKIE.length + 1));
-      res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
+      res.setHeader('Set-Cookie', formatSessionCookie('', 0, req));
       return { authenticated: false };
     }],
   ];
