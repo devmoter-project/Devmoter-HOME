@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, type AgentRole, type AuditEntry, type MemoryScope, type Mode, type ModelInventory, type RunView, type NamedItem, type Status, type ToolsResponse } from '../lib/api';
-import { useI18n, type TKey } from '../lib/i18n';
+import { LANG_NAMES, LANGS, useI18n, type Lang, type TKey } from '../lib/i18n';
 import { applyTheme, loadTheme, type ThemePref } from '../lib/theme';
 
 function ScrollTable({ label, children }: { label: string; children: ReactNode }) {
@@ -573,8 +573,8 @@ export function SettingsView({ status, onChange, onSignOut }: { status: Status |
           </select>
         </label>
         <label>{t('settings.language')}
-          <select value={lang} onChange={(e) => setLang(e.target.value as 'ja' | 'en')}>
-            <option value="ja">日本語</option><option value="en">English</option>
+          <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+            {LANGS.map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}
           </select>
         </label>
         {settings && (
