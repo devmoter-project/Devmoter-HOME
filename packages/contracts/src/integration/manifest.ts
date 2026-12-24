@@ -93,6 +93,11 @@ function validateLocalized(value: unknown, path: string, issues: ContractIssue[]
   for (const locale of ["ja", "en"] as const) {
     if (!isSafeText(value[locale], 300)) issues.push(issue(`${path}.${locale}`, "invalid_text", "safe text is required in ja and en"));
   }
+  for (const locale of ["zh-Hans", "zh-Hant"] as const) {
+    if (value[locale] !== undefined && !isSafeText(value[locale], 300)) {
+      issues.push(issue(`${path}.${locale}`, "invalid_text", "optional zh text must be safe text"));
+    }
+  }
 }
 
 function validateEndpointRef(value: unknown, path: string, issues: ContractIssue[], declaredApiMajors: ReadonlySet<number>): void {

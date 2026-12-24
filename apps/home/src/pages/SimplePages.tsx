@@ -11,8 +11,8 @@ import { useI18n } from "../i18n/I18nProvider.tsx";
 import { RecentActivity } from "../features/activity/RecentActivity.tsx";
 import { SecurityCenter } from "../features/security/SecurityCenter.tsx";
 import type { OverviewState } from "../hooks/useOverview.ts";
-import type { Preferences, ThemePreference } from "../hooks/preferences.ts";
-import type { HomeAuthStatus, SecurityRecoveryStatus } from "@devmoter/contracts";
+import { LOCALE_NAMES, type Preferences, type ThemePreference } from "../hooks/preferences.ts";
+import { LOCALES, type HomeAuthStatus, type SecurityRecoveryStatus } from "@devmoter/contracts";
 import { AuthCenter } from "../features/auth/AuthCenter.tsx";
 import { DetectionCenter } from "../features/detection/DetectionCenter.tsx";
 import { VaultCenter } from "../features/vault/VaultCenter.tsx";
@@ -168,10 +168,10 @@ export function SettingsPage({ preferences, update, auth, onAuthChanged }: { pre
         <fieldset>
           <legend>{t("settings.language")}</legend>
           <div className="dm-segmented">
-            {(["ja", "en"] as const).map((locale) => (
+            {LOCALES.map((locale) => (
               <label key={locale} lang={locale}>
                 <input type="radio" name="locale" value={locale} checked={preferences.locale === locale} onChange={() => update({ locale })} />
-                <span>{locale === "ja" ? "日本語" : "English"}</span>
+                <span>{LOCALE_NAMES[locale]}</span>
               </label>
             ))}
           </div>

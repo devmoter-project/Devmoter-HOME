@@ -30,7 +30,7 @@ export function SecurityCenter({ data, module, compact = false, user }: { data: 
           </a>
         ) : null}
       </div>
-      {!compact && <p className="dm-muted">{locale === "ja" ? "Security AgentはAPI専用サービスです。この画面で接続状態を確認できます。" : "Security Agent is an API-only service. Check its connection status here."}</p>}
+      {!compact && <p className="dm-muted">{t("security.apiOnlyNote")}</p>}
       <div className="dm-card dm-security">
         <div className="dm-security__status" role="status">
           <Icon name="alert" size={22} className="dm-security__icon" />
