@@ -18,7 +18,7 @@ import { CommandPalette } from "./features/command-palette/CommandPalette.tsx";
 import type { Command } from "./features/command-palette/commands.ts";
 import { QUICK_ACTIONS } from "./features/quick-actions/actions.ts";
 import { deriveNotices } from "./features/notifications/notifications.ts";
-import type { Preferences } from "./hooks/preferences.ts";
+import { nextLocale, type Preferences } from "./hooks/preferences.ts";
 
 const registry = createModuleRegistry(catalogModules);
 
@@ -77,7 +77,7 @@ function Shell({ preferences, update, auth, onAuthChanged }: { preferences: Pref
       })),
       { id: "recovery", group: "actions", label: t("palette.recovery"), icon: "lifebuoy", run: () => location.assign("/recovery.html") },
       { id: "theme", group: "preferences", label: t("palette.toggleTheme"), icon: "sun", run: () => update({ theme: isDark ? "light" : "dark" }) },
-      { id: "locale", group: "preferences", label: t("palette.toggleLanguage"), icon: "info", run: () => update({ locale: preferences.locale === "ja" ? "en" : "ja" }) },
+      { id: "locale", group: "preferences", label: t("palette.toggleLanguage"), icon: "info", run: () => update({ locale: nextLocale(preferences.locale) }) },
       { id: "sidebar", group: "preferences", label: t("palette.toggleSidebar"), icon: "sidebar", run: toggleSidebar }
     ];
   }, [modules, navigate, preferences.locale, preferences.theme, t, text, toggleSidebar, update]);

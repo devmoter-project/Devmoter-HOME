@@ -2,8 +2,20 @@
 // Every type here must stay free of secrets: nothing that crosses this
 // boundary may carry API keys, tokens, credentials or raw upstream logs.
 
-export type Locale = "ja" | "en";
-export type LocalizedText = Readonly<Record<Locale, string>>;
+/** UI languages. ja and en are the source languages; the Chinese variants may be missing in module text. */
+export const LOCALES = ["ja", "en", "zh-Hans", "zh-Hant"] as const;
+export type Locale = (typeof LOCALES)[number];
+/** ja and en are required; zh-Hans and zh-Hant are optional and fall back to en. */
+export type LocalizedText = Readonly<Record<"ja" | "en", string> & Partial<Record<"zh-Hans" | "zh-Hant", string>>>;
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+}
+
+/** Picks the text for a locale. A missing Chinese variant falls back to English. */
+export function localizedText(value: LocalizedText, locale: Locale): string {
+  return value[locale] ?? value.en;
+}
 
 import type { ModuleState, ModuleStateReason } from "./integration/module-state.ts";
 

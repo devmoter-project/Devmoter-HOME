@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
-import type { Locale, LocalizedText } from "@devmoter/contracts";
+import { localizedText, type Locale, type LocalizedText } from "@devmoter/contracts";
 import { translate, type MessageKey } from "./messages.ts";
 
 interface I18n {
@@ -23,7 +23,7 @@ export function I18nProvider({ locale, children }: { locale: Locale; children: R
     return {
       locale,
       t,
-      text: (v) => v[locale],
+      text: (v) => localizedText(v, locale),
       formatBytes: (bytes) => {
         const units = ["B", "KB", "MB", "GB", "TB"];
         let value = bytes;
